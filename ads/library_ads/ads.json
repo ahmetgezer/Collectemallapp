@@ -1,0 +1,12 @@
+{
+  "items": [
+    {
+      "id": "library-ad-1",
+      "title": "Sponsor: Brand X",
+      "subtitle": "New collection campaign",
+      "link": "https://example.com",
+      "ctaText": "View",
+      "image": "https://collectemallapp.com/ads/library_ads/sponsored-1200x675.png"
+    }
+  ]
+}

@@ -1,0 +1,718 @@
+// src/components/FigureForm.js
+import Feather from "@expo/vector-icons/Feather";
+import { useEffect, useState } from "react";
+import {
+  Alert,
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+import styles from "../styles";
+import { pickImage } from "../utils/pickImage";
+import BarcodeScanner from "./BarcodeScanner";
+import Cover from "./Cover";
+import CustomButton from "./CustomButton";
+import SelectInput from "./SelectInput";
+import ImageGallery from "./ImageGallery";
+
+// === Image Resize Helper ===
+let ImageManipulator = null;
+
+const resizeImage = async (uri) => {
+  try {
+    if (!ImageManipulator) {
+      const mod = await import("expo-image-manipulator");
+      ImageManipulator = mod?.default ?? mod;
+    }
+
+    const manipResult = await ImageManipulator.manipulateAsync(
+      uri,
+      [{ resize: { width: 1200 } }],
+      {
+        compress: 0.9,
+        format: ImageManipulator.SaveFormat.JPEG,
+        base64: false,
+      }
+    );
+
+    return manipResult.uri;
+  } catch (err) {
+    console.log("⚠️ Görsel küçültülemedi:", err);
+    return uri;
+  }
+};
+
+// ✅ Sabit seçenekler
+const CONDITIONS = ["Yeni", "Açılmış", "Kutusuz", "Hasarlı"];
+const PURCHASE_TYPES = ["Mağaza", "Online", "İkinci El", "Takas"];
+const BOX_STATES = ["Kutulu", "Kutusuz"];
+const ACCESSORY_STATES = ["Tam", "Eksik"];
+
+// ✅ Varsayılan otomatik önerili listeler
+const BRANDS = [
+  "Hasbro",
+  "Mattel",
+  "McFarlane Toys",
+  "Bandai",
+  "NECA",
+  "Hot Toys",
+  "Mezco Toyz",
+  "Kotobukiya",
+  "Sideshow Collectibles",
+  "Funko",
+  "Diamond Select Toys",
+  "Good Smile Company",
+  "Iron Studios",
+  "Threezero",
+  "Medicom Toy",
+  "Blitzway",
+  "Prime 1 Studio",
+  "XM Studios",
+  "Super7",
+];
+
+const SCALES = ["1:6", "1:10", "1:12", "1:18", "Life-Size", "Diğer"];
+
+const FIGURE_CATEGORIES = [
+  "Aksiyon Figür",
+  "Heykel",
+  "Bust",
+  "Diorama",
+  "Model Kit",
+  "Statue",
+  "PVC Statue",
+  "Resin Statue",
+  "Vinyl Figure",
+  "Designer Toy",
+  "Mini Figure",
+  "Blind Box",
+  "Playset / Accessory",
+  "Replica / Prop",
+  "Vehicle / Mecha",
+];
+
+      <ImageGallery
+        images={f.images}
+        cover={f.image}
+        onChange={(imgs) => ch("images", imgs)}
+        onSetCover={(uri) => setCoverImage(uri)}
+        onAdd={(uri) => addImageToGallery(uri)}
+        onRemove={(idx) => removeImageFromGallery(idx)}
+        maxImages={10}
+        theme={theme}
+      />
+  const removeImageFromGallery = (index) => {
+    const imgs = Array.isArray(f.images) ? f.images : [];
+    const removed = imgs[index];
+    const updated = imgs.filter((_, i) => i !== index);
+    ch("images", updated);
+    // Kapak silinirse yeni kapak ata
+    if (removed === f.image) {
+      ch("image", updated[0] || "");
+    }
+  };
+
+  const setCoverImage = (uri) => {
+    ch("image", uri);
+  };
+
+  return (
+    <ScrollView
+      style={{ flex: 1, padding: 16 }}
+      contentContainerStyle={{ paddingBottom: 40 }}
+    >
+      <Text style={[styles.sectionTitle, { color: theme.text }]}>
+        {initial ? "Figürü Düzenle" : "Yeni Figür Ekle"}
+      </Text>
+
+      {/* Kapak */}
+      <View style={{ alignItems: "center", marginBottom: 12 }}>
+        <View style={{ width: 200 }}>
+          <Cover uri={f.image} title={f.name} theme={theme} />
+        </View>
+      </View>
+
+      {/* Kapak Seç + Kamera + Tara */}
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "center",
+          gap: 8,
+          marginBottom: 16,
+        }}
+      >
+        {/* Galeri — çoklu seç + kapak belirle */}
+        <CustomButton
+          title="Galeri"
+          icon="image"
+          onPress={async () => {
+            try {
+              const ImagePickerLib = await import("expo-image-picker");
+              const result = await ImagePickerLib.launchImageLibraryAsync({
+                mediaTypes: ImagePickerLib.MediaTypeOptions.Images,
+                allowsMultiple: true,
+                quality: 0.7,
+              });
+              if (result?.canceled) return;
+              if (result?.assets?.length > 0) {
+                // Tüm seçili görselleri galeriye ekle
+                for (const asset of result.assets) {
+                  await addImageToGallery(asset.uri);
+                }
+              }
+            } catch (e) {
+              // Fallback: single picker lopuyla kullan
+              const uri = await pickImage("gallery");
+              if (uri) await addImageToGallery(uri);
+            }
+          }}
+          theme={theme}
+        />
+
+        {/* Kamera */}
+        <CustomButton
+          title="Kamera"
+          icon="camera"
+          onPress={async () => {
+            const uri = await pickImage("camera");
+            if (uri) {
+              await addImageToGallery(uri);
+            }
+          }}
+          theme={theme}
+        />
+
+        {/* Barkod Tara */}
+        <CustomButton
+          title="Barkod Tara"
+          icon="search"
+          onPress={() => setScannerVisible(true)}
+          theme={theme}
+        />
+      </View>
+
+      {/* Barkod */}
+      <Text style={styles.label}>Barkod</Text>
+      <View
+        style={{ flexDirection: "row", gap: 8, alignItems: "center" }}
+      >
+        <TextInput
+          value={f.barcode}
+          onChangeText={(t) => ch("barcode", t)}
+          placeholder="Ürün barkodu"
+          placeholderTextColor={theme.sub}
+          keyboardType="numeric"
+          style={[
+            styles.input,
+            {
+              flex: 1,
+              color: theme.text,
+              backgroundColor: theme.card,
+              borderColor: theme.line,
+            },
+          ]}
+        />
+        <CustomButton title="Ara" onPress={handleSearch} theme={theme} />
+      </View>
+
+      {/* Tarayıcı Modal */}
+      <Modal visible={scannerVisible} animationType="slide">
+        <BarcodeScanner
+          onScanned={(data) => {
+            ch("barcode", data);
+            setScannerVisible(false);
+          }}
+          onClose={() => setScannerVisible(false)}
+        />
+      </Modal>
+
+      {/* === Galeri Thumbnails === */}
+      {Array.isArray(f.images) && f.images.length > 0 && (
+        <View
+          style={{
+            marginBottom: 20,
+            padding: 12,
+            backgroundColor: theme.card,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: theme.line,
+          }}
+        >
+          <Text style={[styles.label, { marginBottom: 8, marginTop: 0 }]}>
+            Galeri ({f.images.length}/10)
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            scrollEventThrottle={16}
+          >
+            {f.images.map((uri, idx) => (
+              <View key={idx} style={{ marginRight: 8, alignItems: "center" }}>
+                <Pressable
+                  onLongPress={() => {
+                    setCurrentImageIndex(idx);
+                    setImageViewerVisible(true);
+                  }}
+                  onPress={() => setCoverImage(uri)}
+                  style={{
+                    borderWidth: f.image === uri ? 3 : 1,
+                    borderColor: f.image === uri ? theme.primary : theme.line,
+                    borderRadius: 8,
+                    overflow: "hidden",
+                  }}
+                >
+                  <Image
+                    source={{ uri }}
+                    style={{ width: 80, height: 100, resizeMode: "cover" }}
+                  />
+                </Pressable>
+                {f.image === uri && (
+                  <View
+                    style={{
+                      marginTop: 4,
+                      paddingHorizontal: 6,
+                      paddingVertical: 2,
+                      backgroundColor: theme.primary,
+                      borderRadius: 4,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 10,
+                        fontWeight: "700",
+                        color: theme.primaryText,
+                      }}
+                    >
+                      Kapak
+                    </Text>
+                  </View>
+                )}
+                <Pressable
+                  onPress={() => removeImageFromGallery(idx)}
+                  style={{
+                    marginTop: 4,
+                    padding: 4,
+                    backgroundColor: "#ef4444",
+                    borderRadius: 4,
+                  }}
+                >
+                  <Feather
+                    name="trash-2"
+                    size={14}
+                    color="#fff"
+                  />
+                </Pressable>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      {/* === Image Viewer Modal === */}
+      <Modal
+        visible={imageViewerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setImageViewerVisible(false)}
+      >
+        <Pressable
+          onPress={() => setImageViewerVisible(false)}
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0, 0, 0, 0.9)",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {Array.isArray(f.images) && f.images.length > 0 && (
+            <View style={{ width: "100%", height: "100%", justifyContent: "center", alignItems: "center" }}>
+              {/* Resim */}
+              <View style={{ width: "90%", height: "80%" }}>
+                <Image
+                  source={{ uri: f.images[currentImageIndex] }}
+                  style={{ width: "100%", height: "100%" }}
+                  resizeMode="contain"
+                />
+              </View>
+
+              {/* Prev Butonu */}
+              {currentImageIndex > 0 && (
+                <Pressable
+                  onPress={() => setCurrentImageIndex((prev) => prev - 1)}
+                  style={{
+                    position: "absolute",
+                    left: 20,
+                    top: "50%",
+                    marginTop: -24,
+                    padding: 10,
+                  }}
+                >
+                  <Feather name="chevron-left" size={40} color="#fff" />
+                </Pressable>
+              )}
+
+              {/* Next Butonu */}
+              {currentImageIndex < f.images.length - 1 && (
+                <Pressable
+                  onPress={() => setCurrentImageIndex((prev) => prev + 1)}
+                  style={{
+                    position: "absolute",
+                    right: 20,
+                    top: "50%",
+                    marginTop: -24,
+                    padding: 10,
+                  }}
+                >
+                  <Feather name="chevron-right" size={40} color="#fff" />
+                </Pressable>
+              )}
+
+              {/* Counter ve Close Buton */}
+              <View
+                style={{
+                  position: "absolute",
+                  top: 40,
+                  width: "100%",
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  paddingHorizontal: 20,
+                }}
+              >
+                <Text
+                  style={{
+                    color: "#fff",
+                    fontSize: 16,
+                    fontWeight: "700",
+                  }}
+                >
+                  {currentImageIndex + 1} / {f.images.length}
+                </Text>
+                <Pressable onPress={() => setImageViewerVisible(false)}>
+                  <Text
+                    style={{
+                      fontSize: 28,
+                      fontWeight: "700",
+                      color: "#fff",
+                    }}
+                  >
+                    ✕
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+        </Pressable>
+      </Modal>
+
+      {/* Temel Bilgiler */}
+      <Text style={styles.label}>İsim</Text>
+      <TextInput
+        value={f.name}
+        onChangeText={(t) => ch("name", t)}
+        placeholder="Örn. Spider-Man (Classic Suit)"
+        placeholderTextColor={theme.sub}
+        style={[
+          styles.input,
+          {
+            color: theme.text,
+            backgroundColor: theme.card,
+            borderColor: theme.line,
+          },
+        ]}
+      />
+
+      <Text style={styles.label}>Yıl</Text>
+      <TextInput
+        value={f.year}
+        onChangeText={(t) => ch("year", t)}
+        placeholder="Örn. 2022"
+        placeholderTextColor={theme.sub}
+        keyboardType="numeric"
+        style={[
+          styles.input,
+          {
+            color: theme.text,
+            backgroundColor: theme.card,
+            borderColor: theme.line,
+          },
+        ]}
+      />
+
+      {/* Otomatik önerili alanlar */}
+      <SelectInput
+        label="Marka"
+        value={f.brand}
+        onChange={(v) => ch("brand", v)}
+        options={BRANDS}
+        placeholder="Seçin veya yazın"
+        allowCustom
+        storageKey="figure_brands"
+        theme={theme}
+      />
+
+      <SelectInput
+        label="Line (Seri)"
+        value={f.line}
+        onChange={(v) => ch("line", v)}
+        options={[
+          "Marvel Legends",
+          "Star Wars Black Series",
+          "DC Multiverse",
+          "Mythic Legions",
+          "SH Figuarts",
+          "Revoltech",
+          "Mafex",
+          "Hot Toys MMS",
+        ]}
+        placeholder="Seçin veya yazın"
+        storageKey="figure_lines"
+        allowCustom
+        theme={theme}
+      />
+
+      <SelectInput
+        label="Ölçek"
+        value={f.scale}
+        onChange={(v) => ch("scale", v)}
+        options={SCALES}
+        placeholder="Seçin veya yazın"
+        allowCustom
+        storageKey="figure_scales"
+        theme={theme}
+      />
+
+      <SelectInput
+        label="Kategori"
+        value={f.category}
+        onChange={(v) => ch("category", v)}
+        options={FIGURE_CATEGORIES}
+        placeholder="Seçin veya yazın"
+        allowCustom
+        storageKey="figure_categories"
+        theme={theme}
+      />
+
+      <SelectInput
+        label="Malzeme"
+        value={f.material}
+        onChange={(v) => ch("material", v)}
+        options={MATERIALS}
+        placeholder="Seçin veya yazın"
+        allowCustom
+        storageKey="figure_materials"
+        theme={theme}
+      />
+
+      {/* Klasik select alanlar */}
+      <SelectInput
+        label="Durum"
+        value={f.condition}
+        onChange={(v) => ch("condition", v)}
+        options={CONDITIONS}
+        placeholder="Seçin"
+        theme={theme}
+      />
+      <SelectInput
+        label="Satın Alma"
+        value={f.purchaseType}
+        onChange={(v) => ch("purchaseType", v)}
+        options={PURCHASE_TYPES}
+        placeholder="Seçin"
+        theme={theme}
+      />
+      <SelectInput
+        label="Kutu Durumu"
+        value={f.boxState}
+        onChange={(v) => ch("boxState", v)}
+        options={BOX_STATES}
+        placeholder="Seçin"
+        theme={theme}
+      />
+      <SelectInput
+        label="Aksesuar Durumu"
+        value={f.accessoryState}
+        onChange={(v) => ch("accessoryState", v)}
+        options={ACCESSORY_STATES}
+        placeholder="Seçin"
+        theme={theme}
+      />
+
+      {/* Notlar & Açıklama */}
+      <Text style={styles.label}>Notlar</Text>
+      <TextInput
+        value={f.notes}
+        onChangeText={(t) => ch("notes", t)}
+        placeholder="Kişisel notlar"
+        placeholderTextColor={theme.sub}
+        multiline
+        style={[
+          styles.textarea,
+          {
+            color: theme.text,
+            backgroundColor: theme.card,
+            borderColor: theme.line,
+          },
+        ]}
+      />
+
+      <Text style={styles.label}>Açıklama</Text>
+      <TextInput
+        value={f.info}
+        onChangeText={(t) => ch("info", t)}
+        placeholder="Açıklama / özet"
+        placeholderTextColor={theme.sub}
+        multiline
+        style={[
+          styles.textarea,
+          {
+            color: theme.text,
+            backgroundColor: theme.card,
+            borderColor: theme.line,
+          },
+        ]}
+      />
+
+      {/* ⭐ Etiketler */}
+      <Text style={styles.label}>Etiketler</Text>
+      <TextInput
+        value={tagsText}
+        onChangeText={applyTagsText}
+        placeholder="örn: marvel; spider-man; figure; rare"
+        placeholderTextColor={theme.sub}
+        style={[
+          styles.input,
+          {
+            color: theme.text,
+            backgroundColor: theme.card,
+            borderColor: theme.line,
+            marginBottom: 14,
+          },
+        ]}
+      />
+
+      {/* Fiyatlar */}
+      <Text style={styles.label}>Fiyat / Değer</Text>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <TextInput
+          value={String(f.priceUSD || "")}
+          onChangeText={(t) => ch("priceUSD", t)}
+          placeholder="USD"
+          placeholderTextColor={theme.sub}
+          keyboardType="numeric"
+          style={[
+            styles.input,
+            {
+              flex: 1,
+              color: theme.text,
+              backgroundColor: theme.card,
+              borderColor: theme.line,
+            },
+          ]}
+        />
+        <TextInput
+          value={String(f.valueTRY || "")}
+          onChangeText={(t) => ch("valueTRY", t)}
+          placeholder="TRY"
+          placeholderTextColor={theme.sub}
+          keyboardType="numeric"
+          style={[
+            styles.input,
+            {
+              flex: 1,
+              color: theme.text,
+              backgroundColor: theme.card,
+              borderColor: theme.line,
+            },
+          ]}
+        />
+      </View>
+
+      <Text style={styles.label}>Satın Alma</Text>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <TextInput
+          value={String(f.purchaseUSD || "")}
+          onChangeText={(t) => ch("purchaseUSD", t)}
+          placeholder="USD"
+          placeholderTextColor={theme.sub}
+          keyboardType="numeric"
+          style={[
+            styles.input,
+            {
+              flex: 1,
+              color: theme.text,
+              backgroundColor: theme.card,
+              borderColor: theme.line,
+            },
+          ]}
+        />
+        <TextInput
+          value={String(f.purchaseTRY || "")}
+          onChangeText={(t) => ch("purchaseTRY", t)}
+          placeholder="TRY"
+          placeholderTextColor={theme.sub}
+          keyboardType="numeric"
+          style={[
+            styles.input,
+            {
+              flex: 1,
+              color: theme.text,
+              backgroundColor: theme.card,
+              borderColor: theme.line,
+            },
+          ]}
+        />
+      </View>
+
+      <Text style={styles.label}>Satış</Text>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <TextInput
+          value={String(f.saleUSD || "")}
+          onChangeText={(t) => ch("saleUSD", t)}
+          placeholder="USD"
+          placeholderTextColor={theme.sub}
+          keyboardType="numeric"
+          style={[
+            styles.input,
+            {
+              flex: 1,
+              color: theme.text,
+              backgroundColor: theme.card,
+              borderColor: theme.line,
+            },
+          ]}
+        />
+        <TextInput
+          value={String(f.saleTRY || "")}
+          onChangeText={(t) => ch("saleTRY", t)}
+          placeholder="TRY"
+          placeholderTextColor={theme.sub}
+          keyboardType="numeric"
+          style={[
+            styles.input,
+            {
+              flex: 1,
+              color: theme.text,
+              backgroundColor: theme.card,
+              borderColor: theme.line,
+            },
+          ]}
+        />
+      </View>
+
+      {/* Aksiyonlar */}
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 20 }}>
+        <CustomButton title="İptal" onPress={onCancel} theme={theme} />
+        <CustomButton
+          title={initial ? "Kaydet" : "Ekle"}
+          onPress={save}
+          theme={theme}
+        />
+      </View>
+    </ScrollView>
+  );
+}

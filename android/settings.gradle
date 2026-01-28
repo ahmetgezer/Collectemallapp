@@ -1,0 +1,36 @@
+
+pluginManagement {
+  includeBuild("../node_modules/@react-native/gradle-plugin")
+  includeBuild("../node_modules/expo-modules-autolinking/android/expo-gradle-plugin")
+}
+
+plugins {
+  id("com.facebook.react.settings")
+}
+
+// Generate `build/generated/autolinking/autolinking.json` (used by RNGP autolinking tasks)
+// and include linked native modules.
+extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
+  ex.autolinkLibrariesFromCommand()
+}
+
+dependencyResolutionManagement {
+  versionCatalogs {
+    create("expoLibs") {
+      from(files("../node_modules/react-native/gradle/libs.versions.toml"))
+    }
+  }
+}
+
+// Required so buildscript deps like `com.facebook.react:react-native-gradle-plugin`
+// can be resolved from the included build (instead of Maven).
+includeBuild("../node_modules/@react-native/gradle-plugin")
+// Required so buildscript deps like `expo.modules:expo-autolinking-plugin`
+// can be resolved from the included build (instead of Maven).
+includeBuild("../node_modules/expo-modules-autolinking/android/expo-gradle-plugin")
+
+rootProject.name = 'celapp'
+include ':app'
+
+apply from: file("../node_modules/expo/scripts/autolinking.gradle")
+useExpoModules()

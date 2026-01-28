@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "celapp",
+    "slug": "celapp",
+    "version": "1.2.0",
+    "scheme": "celapp",
+    "owner": "benahmetgezer",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "sdkVersion": "54.0.0",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Allow $(PRODUCT_NAME) to access your camera",
+        "NSMicrophoneUsageDescription": "Allow $(PRODUCT_NAME) to access your microphone",
+        "CFBundleDevelopmentRegion": "tr_TR",
+        "CFBundleURLTypes": [
+          {
+            "CFBundleURLSchemes": ["celapp"]
+          }
+        ]
+      }
+    },
+    "android": {
+      "package": "com.anonymous.celapp",
+      "versionCode": 10205,
+      "permissions": ["CAMERA", "android.permission.CAMERA"],
+      "jsEngine": "hermes"
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": ["expo-camera", "expo-web-browser"],
+    "extra": {
+      "eas": {
+        "projectId": "182a08e1-8ad3-45cd-9d04-239dd258e407"
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+echo "🔍 Pre-commit: lint staged + tests"
+# Validate locale JSON files first
+npm run lint:json || exit 1
+npx lint-staged || exit 1
+npm test -- --bail || exit 1

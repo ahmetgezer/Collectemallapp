@@ -1,0 +1,12 @@
+﻿{
+  "items": [
+    {
+      "id": "rec-ad-1",
+      "title": "Sponsor: Brand X",
+      "subtitle": "New collection campaign",
+      "link": "https://example.com",
+      "ctaText": "Visit sponsor",
+      "image": "https://collectemallapp.com/ads/recommendation_ads/sponsored-1200x675.png"
+    }
+  ]
+}

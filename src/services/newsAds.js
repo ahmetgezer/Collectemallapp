@@ -1,0 +1,339 @@
+import Constants from 'expo-constants';
+
+const DEFAULT_SPONSOR_IMAGE = require('../../ads/news_ads/sponsored-1200x675.png');
+const DEFAULT_RECOMMENDATION_IMAGE = require('../../ads/recommendation_ads/sponsored-1200x675.png');
+const DEFAULT_LIBRARY_IMAGE = require('../../ads/library_ads/sponsored-1200x675.png');
+const DEFAULT_AD = {
+  id: 'sponsor-default',
+  titleKey: 'news.sponsoredTitle',
+  subtitleKey: 'news.sponsoredSubtitle',
+  linkKey: 'news.sponsoredLink',
+  image: DEFAULT_SPONSOR_IMAGE,
+  sponsored: true,
+};
+
+const DEFAULT_RECOMMENDATION_AD = {
+  id: 'recommendation-default',
+  titleKey: 'recommendationModal.sponsoredTitle',
+  subtitleKey: 'recommendationModal.sponsoredSubtitle',
+  linkKey: 'recommendationModal.sponsoredLink',
+  ctaTextKey: 'recommendationModal.sponsoredCta',
+  image: DEFAULT_RECOMMENDATION_IMAGE,
+  sponsored: true,
+};
+
+const DEFAULT_LIBRARY_AD = {
+  id: 'library-default',
+  titleKey: 'recommendationModal.sponsoredTitle',
+  subtitleKey: 'recommendationModal.sponsoredSubtitle',
+  linkKey: 'recommendationModal.sponsoredLink',
+  ctaTextKey: 'recommendationModal.sponsoredCta',
+  image: DEFAULT_LIBRARY_IMAGE,
+  sponsored: true,
+};
+
+const cachedNewsAdsByKey = {};
+const cachedNewsAtByKey = {};
+const CACHE_TTL = 60 * 1000;
+const recommendationShownByKey = {};
+const cachedRecommendationAdsByKey = {};
+const cachedRecommendationAtByKey = {};
+const cachedLibraryAdsByKey = {};
+const cachedLibraryAtByKey = {};
+let cachedConfig = null;
+let cachedConfigAt = 0;
+
+function getAdsUrl() {
+  return (
+    Constants?.expoConfig?.extra?.NEWS_ADS_URL ||
+    Constants?.manifest?.extra?.NEWS_ADS_URL ||
+    process.env.EXPO_PUBLIC_NEWS_ADS_URL ||
+    process.env.NEWS_ADS_URL ||
+    ''
+  );
+}
+
+function getUnifiedAdsUrl() {
+  return (
+    Constants?.expoConfig?.extra?.ADS_URL ||
+    Constants?.manifest?.extra?.ADS_URL ||
+    process.env.EXPO_PUBLIC_ADS_URL ||
+    process.env.ADS_URL ||
+    ''
+  );
+}
+
+function getRecommendationAdsUrl() {
+  return (
+    Constants?.expoConfig?.extra?.RECOMMENDATION_ADS_URL ||
+    Constants?.manifest?.extra?.RECOMMENDATION_ADS_URL ||
+    process.env.EXPO_PUBLIC_RECOMMENDATION_ADS_URL ||
+    process.env.RECOMMENDATION_ADS_URL ||
+    ''
+  );
+}
+
+function getLibraryAdsUrl() {
+  return (
+    Constants?.expoConfig?.extra?.LIBRARY_ADS_URL ||
+    Constants?.manifest?.extra?.LIBRARY_ADS_URL ||
+    process.env.EXPO_PUBLIC_LIBRARY_ADS_URL ||
+    process.env.LIBRARY_ADS_URL ||
+    ''
+  );
+}
+
+function getCacheKey(collectionType) {
+  return collectionType || 'default';
+}
+
+async function fetchWithTimeout(url, { ms = 7000 } = {}) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { signal: ctrl.signal });
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+function normalizeItems(items, prefix) {
+  if (!Array.isArray(items) || !items.length) return [];
+  return items.map((item, idx) => ({
+    id: item.id || `${prefix}-${idx}`,
+    title: item.title,
+    subtitle: item.subtitle,
+    titleKey: item.titleKey,
+    subtitleKey: item.subtitleKey,
+    linkKey: item.linkKey,
+    link: item.link,
+    ctaText: item.ctaText,
+    ctaTextKey: item.ctaTextKey,
+    image: item.image || item.imageUrl || item.thumbnail || item.thumb || null,
+    sponsored: true,
+  }));
+}
+
+async function getUnifiedAdsConfig() {
+  const now = Date.now();
+  if (cachedConfig && now - cachedConfigAt < CACHE_TTL) return cachedConfig;
+
+  const url = getUnifiedAdsUrl();
+  if (__DEV__) {
+    console.log('[ads] unified url:', url || '(empty)');
+  }
+  if (!url) {
+    cachedConfig = null;
+    cachedConfigAt = now;
+    return null;
+  }
+
+  try {
+    const res = await fetchWithTimeout(url, { ms: 7000 });
+    if (__DEV__) {
+      console.log('[ads] unified fetch status:', res.status);
+    }
+    if (!res.ok) throw new Error('ads config fetch failed');
+    const json = await res.json();
+    if (__DEV__) {
+      const newsCount = Array.isArray(json?.news?.items) ? json.news.items.length : 0;
+      const comicsNewsCount = Array.isArray(json?.comics?.news?.items)
+        ? json.comics.news.items.length
+        : 0;
+      console.log('[ads] unified keys:', Object.keys(json || {}));
+      console.log('[ads] unified counts:', { news: newsCount, comicsNews: comicsNewsCount });
+    }
+    cachedConfig = json && typeof json === 'object' ? json : null;
+    cachedConfigAt = now;
+    return cachedConfig;
+  } catch (err) {
+    if (__DEV__) {
+      console.log('[ads] unified fetch failed:', err?.message || err);
+    }
+    cachedConfig = null;
+    cachedConfigAt = now;
+    return null;
+  }
+}
+
+function getSlotItems(config, collectionType, slotKey, defaults, prefix) {
+  const typedSlot =
+    collectionType && config?.[collectionType] && typeof config[collectionType] === 'object'
+      ? config[collectionType][slotKey] ||
+        (slotKey === 'list' ? config[collectionType].library : null)
+      : null;
+  const slot = typedSlot || config?.[slotKey] || (slotKey === 'list' ? config?.library : null);
+  if (slot && slot.enabled === false) return [];
+  const items = normalizeItems(slot?.items, prefix);
+  return items.length ? items : defaults;
+}
+
+export async function getNewsAds(collectionType) {
+  const now = Date.now();
+  const cacheKey = getCacheKey(collectionType);
+  if (cachedNewsAdsByKey[cacheKey] && now - cachedNewsAtByKey[cacheKey] < CACHE_TTL) {
+    return cachedNewsAdsByKey[cacheKey];
+  }
+
+  const unifiedConfig = await getUnifiedAdsConfig();
+  if (unifiedConfig) {
+    cachedNewsAdsByKey[cacheKey] = getSlotItems(
+      unifiedConfig,
+      collectionType,
+      'news',
+      [DEFAULT_AD],
+      'sponsor'
+    );
+    cachedNewsAtByKey[cacheKey] = now;
+    return cachedNewsAdsByKey[cacheKey];
+  }
+
+  const url = getAdsUrl();
+  if (!url) {
+    cachedNewsAdsByKey[cacheKey] = [DEFAULT_AD];
+    cachedNewsAtByKey[cacheKey] = now;
+    return cachedNewsAdsByKey[cacheKey];
+  }
+
+  try {
+    const res = await fetchWithTimeout(url, { ms: 7000 });
+    if (!res.ok) throw new Error('ads fetch failed');
+    const json = await res.json();
+    const items = Array.isArray(json?.items) ? json.items : [];
+    cachedNewsAdsByKey[cacheKey] = items.length
+      ? items.map((item, idx) => ({
+          id: item.id || `sponsor-${idx}`,
+          title: item.title,
+          subtitle: item.subtitle,
+          link: item.link,
+          image: item.image || item.imageUrl || item.thumbnail || item.thumb || null,
+          sponsored: true,
+        }))
+      : [DEFAULT_AD];
+    cachedNewsAtByKey[cacheKey] = now;
+    return cachedNewsAdsByKey[cacheKey];
+  } catch {
+    cachedNewsAdsByKey[cacheKey] = [DEFAULT_AD];
+    cachedNewsAtByKey[cacheKey] = now;
+    return cachedNewsAdsByKey[cacheKey];
+  }
+}
+
+export async function getRecommendationAds(collectionType) {
+  const now = Date.now();
+  const cacheKey = getCacheKey(collectionType);
+  if (
+    cachedRecommendationAdsByKey[cacheKey] &&
+    now - cachedRecommendationAtByKey[cacheKey] < CACHE_TTL
+  ) {
+    return cachedRecommendationAdsByKey[cacheKey];
+  }
+
+  const unifiedConfig = await getUnifiedAdsConfig();
+  if (unifiedConfig) {
+    cachedRecommendationAdsByKey[cacheKey] = getSlotItems(
+      unifiedConfig,
+      collectionType,
+      'recommendations',
+      [DEFAULT_RECOMMENDATION_AD],
+      'recommendation'
+    );
+    cachedRecommendationAtByKey[cacheKey] = now;
+    return cachedRecommendationAdsByKey[cacheKey];
+  }
+
+  const url = getRecommendationAdsUrl();
+  if (!url) {
+    cachedRecommendationAdsByKey[cacheKey] = [DEFAULT_RECOMMENDATION_AD];
+    cachedRecommendationAtByKey[cacheKey] = now;
+    return cachedRecommendationAdsByKey[cacheKey];
+  }
+
+  try {
+    const res = await fetchWithTimeout(url, { ms: 7000 });
+    if (!res.ok) throw new Error('ads fetch failed');
+    const json = await res.json();
+    const items = Array.isArray(json?.items) ? json.items : [];
+    cachedRecommendationAdsByKey[cacheKey] = items.length
+      ? items.map((item, idx) => ({
+          id: item.id || `recommendation-${idx}`,
+          title: item.title,
+          subtitle: item.subtitle,
+          link: item.link,
+          ctaText: item.ctaText,
+          ctaTextKey: item.ctaTextKey,
+          image: item.image || item.imageUrl || item.thumbnail || item.thumb || null,
+          sponsored: true,
+        }))
+      : [DEFAULT_RECOMMENDATION_AD];
+    cachedRecommendationAtByKey[cacheKey] = now;
+    return cachedRecommendationAdsByKey[cacheKey];
+  } catch {
+    cachedRecommendationAdsByKey[cacheKey] = [DEFAULT_RECOMMENDATION_AD];
+    cachedRecommendationAtByKey[cacheKey] = now;
+    return cachedRecommendationAdsByKey[cacheKey];
+  }
+}
+
+export async function getLibraryAds(collectionType) {
+  const now = Date.now();
+  const cacheKey = getCacheKey(collectionType);
+  if (cachedLibraryAdsByKey[cacheKey] && now - cachedLibraryAtByKey[cacheKey] < CACHE_TTL) {
+    return cachedLibraryAdsByKey[cacheKey];
+  }
+
+  const unifiedConfig = await getUnifiedAdsConfig();
+  if (unifiedConfig) {
+    cachedLibraryAdsByKey[cacheKey] = getSlotItems(
+      unifiedConfig,
+      collectionType,
+      'list',
+      [DEFAULT_LIBRARY_AD],
+      'library'
+    );
+    cachedLibraryAtByKey[cacheKey] = now;
+    return cachedLibraryAdsByKey[cacheKey];
+  }
+
+  const url = getLibraryAdsUrl();
+  if (!url) {
+    cachedLibraryAdsByKey[cacheKey] = [DEFAULT_LIBRARY_AD];
+    cachedLibraryAtByKey[cacheKey] = now;
+    return cachedLibraryAdsByKey[cacheKey];
+  }
+
+  try {
+    const res = await fetchWithTimeout(url, { ms: 7000 });
+    if (!res.ok) throw new Error('ads fetch failed');
+    const json = await res.json();
+    const items = Array.isArray(json?.items) ? json.items : [];
+    cachedLibraryAdsByKey[cacheKey] = items.length
+      ? items.map((item, idx) => ({
+          id: item.id || `library-${idx}`,
+          title: item.title,
+          subtitle: item.subtitle,
+          link: item.link,
+          ctaText: item.ctaText,
+          ctaTextKey: item.ctaTextKey,
+          image: item.image || item.imageUrl || item.thumbnail || item.thumb || null,
+          sponsored: true,
+        }))
+      : [DEFAULT_LIBRARY_AD];
+    cachedLibraryAtByKey[cacheKey] = now;
+    return cachedLibraryAdsByKey[cacheKey];
+  } catch {
+    cachedLibraryAdsByKey[cacheKey] = [DEFAULT_LIBRARY_AD];
+    cachedLibraryAtByKey[cacheKey] = now;
+    return cachedLibraryAdsByKey[cacheKey];
+  }
+}
+
+export async function getRecommendationAdOnce(collectionType) {
+  const cacheKey = getCacheKey(collectionType);
+  if (recommendationShownByKey[cacheKey]) return null;
+  const ads = await getRecommendationAds(collectionType);
+  const first = Array.isArray(ads) ? ads[0] : null;
+  if (!first) return null;
+  recommendationShownByKey[cacheKey] = true;
+  return first;
+}

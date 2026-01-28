@@ -1,0 +1,18 @@
+{
+  "build": {
+    "preview": {
+      "releaseChannel": "preview",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "release": {
+      "releaseChannel": "production",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    }
+  }
+}

@@ -1,0 +1,93 @@
+// src/utils/smartRecommendations.js
+/* eslint-disable no-console */
+// @ts-nocheck
+
+import { ensureArray } from "./helpers";
+
+// küçük harfe indirip boşlukları kes
+const norm = (v) => (typeof v === "string" ? v.trim().toLowerCase() : "");
+
+// item'dan etiket çıkar
+const getTags = (item = {}) =>
+  [item.character, item.seriesName, item.publisher, item.category, item.year]
+    .map(norm)
+    .filter(Boolean);
+
+// koleksiyondan benzerleri bul (offline)
+const findSimilarFromCollection = (newComic = {}, collection = []) => {
+  const newTags = getTags(newComic);
+  const list = ensureArray(collection);
+
+  return list
+    .filter((it) => (it?.id ?? it?.isbn) !== (newComic?.id ?? newComic?.isbn))
+    .map((it) => {
+      const score = getTags(it).filter((t) => newTags.includes(t)).length;
+      return { item: it, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map(({ item }) => ({
+      title: item.title || item.name || "İsimsiz",
+      publisher: item.publisher || "-",
+      local: true,
+      image: item.image || null,
+    }));
+};
+
+// ana öneri
+export async function getSmartComicSuggestions(collection, newComic) {
+  try {
+    // 1) Yerel öneriler
+    const local = findSimilarFromCollection(newComic, collection);
+    if (local?.length) return local;
+
+    // 2) Online öneriler (OpenLibrary)
+    const qParts = [
+      newComic?.character,
+      newComic?.seriesName,
+      newComic?.publisher,
+      "comic books strips superheroes",
+    ]
+      .map(norm)
+      .filter(Boolean);
+
+    if (!qParts.length) return [];
+
+    const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(
+      qParts.join(" ")
+    )}&limit=15`;
+
+    const res = await fetch(url);
+    const json = await res.json();
+
+    const baseTitle = norm(newComic?.title || "");
+    const docs = Array.isArray(json?.docs) ? json.docs : [];
+
+    // gerçekten çizgi roman/süper kahraman olanları al, kendi başlığını çıkar
+    const filtered = docs.filter((d) => {
+      const subjects = (d.subject || []).map(norm);
+      const isComic = subjects.some(
+        (s) => s.includes("comic") || s.includes("superhero")
+      );
+      const sameTitle = baseTitle && norm(d.title || "").includes(baseTitle);
+      return isComic && !sameTitle;
+    });
+
+    // her seferinde farklı görünsün
+    const shuffled = filtered.sort(() => Math.random() - 0.5).slice(0, 3);
+
+    return shuffled.map((b) => ({
+      title: b.title,
+      publisher: (b.publisher && b.publisher[0]) || "Bilinmeyen Yayıncı",
+      year: b.first_publish_year || "-",
+      link: b.key ? `https://openlibrary.org${b.key}` : null,
+      local: false,
+    }));
+  } catch (e) {
+    console.log("getSmartComicSuggestions error:", e);
+    return [];
+  }
+}
+
+export default getSmartComicSuggestions;

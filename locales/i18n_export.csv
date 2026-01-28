@@ -1,0 +1,101 @@
+key,en,tr
+
+common.noTitle,No title,Başlıksız
+common.unknown,Unknown,Bilinmiyor
+settings.title,Settings,Ayarlar
+settings.themeLabel,Theme,Tema
+settings.theme.system,System,Sistem
+settings.theme.light,Light,Açık
+settings.theme.dark,Dark,Koyu
+settings.theme.geek,Geek,Geek
+settings.currencyLabel,Display Currency,Görüntü Para Birimi
+settings.pinLock,PIN Lock,PIN Kilidi
+settings.languageLabel,Language,Dil
+settings.profileWidget.title,Profile widget,Profil widget
+settings.profileWidget.subtitle,Show the profile summary card on the home list.,Ana listede profil özet kartını göster.
+settings.language.tr,Türkçe,Türkçe
+settings.language.en,English,İngilizce
+settings.resetData,Reset Data,Veriyi Sıfırla
+app.title,Collect 'Em All,Collect 'Em All
+search.byField,Search by {{field}}…,{{field}}’e göre ara…
+search.placeholder.figures,Search name, brand, character…,İsim, marka, karakter ara…
+search.placeholder.comics,Search title, series, author…,Başlık, seri, yazar ara…
+search.fieldBar.current,Searching in:,Şu alanla arıyorsunuz:
+search.fieldBar.change,Change,Değiştir
+search.fieldBar.chooseTitle,Choose a search field,Arama alanını seçin
+search.fields.common.all,All,Tümü
+search.fields.comics.all,All,Tümü
+search.fields.comics.title,Title,Başlık
+search.fields.comics.publisher,Publisher,Yayıncı
+search.fields.comics.writer,Writer,Yazar
+search.fields.comics.artist,Artist,Çizer
+search.fields.comics.series,Series,Seri
+search.fields.comics.issueNumber,Issue #,Sayı No
+search.fields.comics.isbn,ISBN,ISBN
+search.fields.comics.year,Year,Yıl
+search.fields.figures.all,All,Tümü
+search.fields.figures.title,Title,Başlık
+search.fields.figures.brand,Brand,Marka
+search.fields.figures.series,Series,Seri
+search.fields.figures.wave,Wave,Seri
+search.fields.modelcars.all,All,Tümü
+search.fields.modelcars.name,Name,İsim
+search.fields.modelcars.brand,Brand,Marka
+search.fields.modelcars.line,Line,Seri
+search.fields.modelcars.series,Series,Seri
+search.fields.modelcars.scale,Scale,Ölçek
+search.fields.modelcars.category,Category,Kategori
+search.fields.modelcars.material,Material,Malzeme
+search.fields.modelcars.color,Color,Renk
+search.fields.modelcars.year,Year,Yıl
+empty.comics.title,Your collection is empty!,Koleksiyonun şu anda boş!
+empty.comics.body,Start building your collection by adding your first comic. Take the first step toward your dream archive!,Hemen yeni bir çizgi roman ekleyerek koleksiyonunu oluşturmaya başla. Hayalindeki arşiv için ilk adımı at!
+empty.figures.title,Your figure collection is empty!,Figür koleksiyonun şu anda boş!
+empty.figures.body,Start building your collection by adding your first figure. Take the first step toward your dream archive!,Hemen yeni bir figür ekleyerek koleksiyonunu oluşturmaya başla. Hayalindeki arşiv için ilk adımı at!
+empty.modelcars.title,Your model car collection is empty!,Model araba koleksiyonun şu anda boş!
+empty.modelcars.body,Start building your collection by adding your first model car. Take the first step toward your dream garage!,Hemen yeni bir model araba ekleyerek koleksiyonunu oluşturmaya başla. Hayalindeki garaj için ilk adımı at!
+quickAdd.help,Quick Add (e.g. Batman #423 (1988) – McFarlane [Variant]),Hızlı Ekle (örn: Batman #423 (1988) – McFarlane [Variant])
+quickAdd.placeholder,Title #Issue (Year) – Artist [Variant],Başlık #Sayı (Yıl) – Çizer [Variant]
+filters.read.all,All,Tümü
+filters.read.read,Read,Okundu
+filters.read.toRead,To read,Okunacak
+filters.read.reading,Reading,Okunuyor
+filters.publisher,Publisher,Yayıncı
+filters.publisher.all,All publishers,Tüm yayıncılar
+filters.author,Author,Yazar
+filters.author.all,All authors,Tüm yazarlar
+filters.artist,Artist,Çizer
+filters.artist.all,All artists,Tüm çizerler
+filters.category,Category,Kategori
+filters.category.all,All categories,Tüm kategoriler
+filters.format,Format,Format
+filters.format.all,All formats,Tüm formatlar
+filters.condition,Condition,Durum
+filters.condition.all,All conditions,Tüm durumlar
+filters.cardState,Card state,Kart Durumu
+filters.cardState.all,All,Tümü
+filters.purchaseType,Purchase type,Satın Alma Türü
+filters.purchaseType.all,All,Tümü
+filters.yearRange,Year range,Yıl Aralığı
+filters.year.min,Min,En az
+filters.year.max,Max,En çok
+filters.sort,Sort,Sıralama
+sort.date_desc,Date (newest),Tarih (Yeni›Eski)
+sort.title_asc,Title (A–Z),Ad (A›Z)
+sort.year_desc,Year (newest),Yıl (Yeni›Eski)
+sort.value_desc,Value (highest),Değer (Yüksek)
+scanner.title.upc,Barcode Scanner (UPC),Barkod Tarayıcı (UPC)
+scanner.title.barcode,Barcode Scanner,Barkod Tarayıcı
+scanner.title.isbn,ISBN Scanner,ISBN Tarayıcı
+scanner.notice.expoGo,Barcode scanner doesn't work in Expo Go.\nA development build is required.,Barkod tarayıcı Expo Go'da çalışmaz.\nDevelopment build gereklidir.
+import.emptyFile.title,Empty file,Boş dosya
+import.emptyFile.message,The selected file appears to be empty.,Seçtiğiniz dosya boş görünüyor.
+import.readError.title,Read error,Okuma hatası
+import.openFailed.title,Could not open,Açılamadı
+validation.invalidValue.title,Invalid value,Geçersiz değer
+validation.fixTitle,Please check the fields,Lütfen alanları kontrol edin
+validation.required,{{field}} is required,{{field}} zorunlu
+validation.invalidYear,{{field}} must be a 4-digit year,{{field}} 4 haneli olmalı
+validation.yearRange,{{field}} must be between {{min}} and {{max}},{{field}} {{min}} - {{max}} aralığında olmalı
+validation.invalidNumber,{{field}} must be a valid number,{{field}} geçerli bir sayı olmalı
+validation.numberRange,{{field}} must be between {{min}} and {{max}},{{field}} {{min}} - {{max}} aralığında olmalı

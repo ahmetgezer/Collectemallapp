@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "450530747972",
+    "project_id": "collect-em-all-4602938",
+    "storage_bucket": "collect-em-all-4602938.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:450530747972:android:8dd5985388e5a86e9e3e11",
+        "android_client_info": {
+          "package_name": "com.anonymous.celapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "450530747972-pd0nu6soa9aj3rkjsdo2nonk95urf28r.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAtrbQ6tMmWBhkqu3eufWCGzhb0XvPv5ZU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "450530747972-pd0nu6soa9aj3rkjsdo2nonk95urf28r.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

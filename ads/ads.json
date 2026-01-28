@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "comics": {
+    "news": {
+      "enabled": true,
+      "items": [
+        {
+          "id": "comics-news-1",
+          "title": "Sponsor: Comics Brand",
+          "subtitle": "New collection campaign",
+          "link": "https://example.com",
+          "image": "https://collectemallapp.com/ads/news_ads/cizgi_roman_reklam.png"
+        }
+      ]
+    },
+    "list": {
+      "enabled": true,
+      "items": [
+        {
+          "id": "comics-list-1",
+          "title": "Sponsored",
+          "subtitle": "Discover more",
+          "link": "https://example.com",
+          "ctaText": "Learn more",
+          "image": "https://collectemallapp.com/ads/library_ads/cizgi_roman_liste_reklami.png"
+        }
+      ]
+    },
+    "recommendations": {
+      "enabled": true,
+      "items": [
+        {
+          "id": "comics-rec-1",
+          "title": "Sponsored for you",
+          "subtitle": "Recommended by Brand X",
+          "link": "https://example.com",
+          "ctaText": "View",
+          "image": "https://collectemallapp.com/ads/recommendation_ads/cizgi_roman_oneri_reklami.png"
+        }
+      ]
+    }
+  },
+  "figures": {
+    "news": {
+      "enabled": true,
+      "items": [
+        {
+          "id": "figures-news-1",
+          "title": "Sponsor: Figures Brand",
+          "subtitle": "New release campaign",
+          "link": "https://example.com",
+          "image": "https://collectemallapp.com/ads/news_ads/figur_reklam.png"
+        }
+      ]
+    },
+    "list": {
+      "enabled": true,
+      "items": [
+        {
+          "id": "figures-list-1",
+          "title": "Sponsored",
+          "subtitle": "Limited edition",
+          "link": "https://example.com",
+          "ctaText": "View",
+          "image": "https://collectemallapp.com/ads/library_ads/figur_liste_reklami.png"
+        }
+      ]
+    },
+    "recommendations": {
+      "enabled": true,
+      "items": [
+        {
+          "id": "figures-rec-1",
+          "title": "Sponsored for you",
+          "subtitle": "Hand-picked figures",
+          "link": "https://example.com",
+          "ctaText": "View",
+          "image": "https://collectemallapp.com/ads/recommendation_ads/figur_oneri_reklami.png"
+        }
+      ]
+    }
+  },
+  "modelcars": {
+    "news": {
+      "enabled": true,
+      "items": [
+        {
+          "id": "modelcars-news-1",
+          "title": "Sponsor: Model Car Brand",
+          "subtitle": "New arrivals",
+          "link": "https://example.com",
+          "image": "https://collectemallapp.com/ads/news_ads/hot_wheels_reklam.png"
+        }
+      ]
+    },
+    "list": {
+      "enabled": true,
+      "items": [
+        {
+          "id": "modelcars-list-1",
+          "title": "Sponsored",
+          "subtitle": "Collector favorites",
+          "link": "https://example.com",
+          "ctaText": "Learn more",
+          "image": "https://collectemallapp.com/ads/library_ads/hot_wheels_liste_reklami.png"
+        }
+      ]
+    },
+    "recommendations": {
+      "enabled": true,
+      "items": [
+        {
+          "id": "modelcars-rec-1",
+          "title": "Sponsored for you",
+          "subtitle": "Race-ready picks",
+          "link": "https://example.com",
+          "ctaText": "View",
+          "image": "https://collectemallapp.com/ads/recommendation_ads/hot_wheels_oneri_reklami.png"
+        }
+      ]
+    }
+  }
+}

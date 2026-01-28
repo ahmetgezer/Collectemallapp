@@ -1,0 +1,5 @@
+﻿C:\Users\Ahmet\Desktop\celapp\locales\tr\translation.json
+C:\Users\Ahmet\Desktop\celapp\src\constants\index.js
+C:\Users\Ahmet\Desktop\celapp\src\data\comicGlossaryData.js
+C:\Users\Ahmet\Desktop\celapp\src\utils\currency.js
+C:\Users\Ahmet\Desktop\celapp\src\utils\priceTracker.js

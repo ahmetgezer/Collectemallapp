@@ -1,0 +1,8 @@
+dist/**
+coverage/**
+android/**
+ios/**
+node_modules/**
+tmp/**
+tmp-export/**
+tmp-export2/**
