@@ -2,14 +2,24 @@
 import Feather from '@expo/vector-icons/Feather';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Linking, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  Image,
+  Linking,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { DETAIL_SECTIONS, getFieldRule } from '../../constants/dataDictionary';
 import { useGradingStore } from '../../store/slices/gradingSlice';
 import { initials, stringToColor } from '../../theme/colors';
 import { buildRatesMatrix, fmtMoney, valueInCurrency } from '../../utils/currency';
 import { formatGrade } from '../../utils/gradingService';
 import { getRecommendationAds } from '../../services/newsAds';
-import Button from '../Button';
 import ConfirmModal from '../ConfirmModal';
 import GradingPanel from '../GradingPanel';
 import { Field, Section } from '../FormComponents';
@@ -173,6 +183,9 @@ export default function ComicDetails({
     if (action) action();
   }, [confirmState, closeConfirm]);
   if (!it) return null;
+
+  const { width: screenWidth } = useWindowDimensions();
+  const heroHeight = Math.max(360, Math.min(560, Math.round(screenWidth * 1.22)));
 
   const locale = i18n.language?.startsWith('tr') ? 'tr-TR' : 'en-US';
   const fxMatrixDetail = React.useMemo(() => buildRatesMatrix(fx), [fx]);
@@ -390,88 +403,184 @@ export default function ComicDetails({
   );
 
   return (
-    <ScrollView style={{ flex: 1, padding: 16 }} contentContainerStyle={{ paddingBottom: 40 }}>
-      <Button
-        title={`< ${t('common.back')}`}
-        color={theme.text}
-        textColor={theme.bg}
-        onPress={onBack}
-      />
-      <View style={{ height: 12 }} />
+    <ScrollView style={{ flex: 1, backgroundColor: theme.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
+      <View style={{ height: heroHeight, backgroundColor: theme.bg }}>
+        {it.image ? (
+          <Image
+            source={{ uri: it.image }}
+            style={StyleSheet.absoluteFillObject}
+            resizeMode="cover"
+          />
+        ) : (
+          <View
+            style={[
+              StyleSheet.absoluteFillObject,
+              { backgroundColor: stringToColor(it.title || 'K'), alignItems: 'center', justifyContent: 'center' },
+            ]}
+          >
+            <Text style={{ color: '#fff', fontWeight: '900', fontSize: 40 }}>
+              {initials(it.title || 'Cover')}
+            </Text>
+          </View>
+        )}
+
+        {/* soft dark overlay */}
+        <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.18)' }]} />
+        {/* faux gradient (darker at bottom) */}
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 260, backgroundColor: 'rgba(0,0,0,0.72)' }} />
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 200, height: 120, backgroundColor: 'rgba(0,0,0,0.28)' }} />
+
+        <Pressable
+          onPress={onBack}
+          style={({ pressed }) => ({
+            position: 'absolute',
+            top: 14,
+            left: 14,
+            width: 40,
+            height: 40,
+            borderRadius: 20,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: 'rgba(0,0,0,0.35)',
+            opacity: pressed ? 0.8 : 1,
+          })}
+        >
+          <Feather name="chevron-left" size={22} color="#fff" />
+        </Pressable>
+
+        <View style={{ position: 'absolute', left: 16, right: 16, bottom: 18 }}>
+          {!!it.seriesName && (
+            <Text style={{ color: 'rgba(255,255,255,0.85)', fontWeight: '700', fontSize: 13 }} numberOfLines={1}>
+              {it.seriesName}
+            </Text>
+          )}
+          <Text style={{ color: '#fff', fontSize: 28, fontWeight: '900', lineHeight: 34 }} numberOfLines={2}>
+            {it.trTitle || it.title || `(${t('common.noTitle')})`}
+          </Text>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
+            {!!it.publisher && (
+              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '700' }} numberOfLines={1}>
+                {it.publisher}
+              </Text>
+            )}
+            {!!it.year && (
+              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '700' }}>
+                {String(it.year)}
+              </Text>
+            )}
+            {!!it.format && (
+              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '700' }} numberOfLines={1}>
+                {String(it.format)}
+              </Text>
+            )}
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
+            <Pressable
+              onPress={onEdit}
+              style={({ pressed }) => ({
+                opacity: pressed ? 0.75 : 1,
+                backgroundColor: 'rgba(0,0,0,0.35)',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.18)',
+                paddingVertical: 8,
+                paddingHorizontal: 10,
+                borderRadius: 12,
+              })}
+            >
+              <Feather name="edit-3" size={16} color="#fff" />
+            </Pressable>
+
+            <Pressable
+              onPress={onToggleFav}
+              style={({ pressed }) => ({
+                opacity: pressed ? 0.75 : 1,
+                backgroundColor: 'rgba(0,0,0,0.35)',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.18)',
+                paddingVertical: 8,
+                paddingHorizontal: 10,
+                borderRadius: 12,
+              })}
+            >
+              <Feather name="heart" size={16} color={isFav ? '#fb7185' : '#fff'} />
+            </Pressable>
+
+            <Pressable
+              onPress={openReminderPicker}
+              style={({ pressed }) => ({
+                opacity: pressed ? 0.75 : 1,
+                backgroundColor: 'rgba(0,0,0,0.35)',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.18)',
+                paddingVertical: 8,
+                paddingHorizontal: 10,
+                borderRadius: 12,
+              })}
+            >
+              <Feather name="bell" size={16} color={upcomingReminders.length ? theme.primary : '#fff'} />
+            </Pressable>
+
+            <View style={{ flex: 1 }} />
+
+            <Pressable
+              onPress={() => {
+                openConfirm({
+                  title: t('common.delete'),
+                  message: t('common.confirmDelete'),
+                  confirmText: t('common.delete'),
+                  cancelText: t('common.cancel'),
+                  destructive: true,
+                  onConfirm: onDelete,
+                });
+              }}
+              style={({ pressed }) => ({
+                opacity: pressed ? 0.75 : 1,
+                backgroundColor: 'rgba(0,0,0,0.35)',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.18)',
+                paddingVertical: 8,
+                paddingHorizontal: 10,
+                borderRadius: 12,
+              })}
+            >
+              <Feather name="trash-2" size={16} color="#fff" />
+            </Pressable>
+          </View>
+        </View>
+      </View>
 
       <View
         style={{
-          borderRadius: 12,
-          padding: 12,
-          borderWidth: 1,
-          marginBottom: 16,
-          borderColor: theme.line,
-          backgroundColor: theme.card,
+          marginTop: -26,
+          paddingTop: 18,
+          paddingHorizontal: 16,
+          backgroundColor: theme.bg,
+          borderTopLeftRadius: 22,
+          borderTopRightRadius: 22,
         }}
       >
-        <View
-          style={{
-            width: '100%',
-            aspectRatio: 2 / 3,
-            borderRadius: 12,
-            overflow: 'hidden',
-            backgroundColor: theme.line,
-            marginBottom: 12,
-          }}
-        >
-          {it.image ? (
-            <Image
-              source={{ uri: it.image }}
-              style={{ width: '100%', height: '100%' }}
-              resizeMode="cover"
-            />
-          ) : (
-            <View
-              style={{
-                flex: 1,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: stringToColor(it.title || 'K'),
-              }}
-            >
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 32 }}>
-                {initials(it.title || 'Cover')}
-              </Text>
-            </View>
-          )}
-        </View>
-
         {Array.isArray(it.images) && it.images.length > 1 && (
-          <View style={{ marginTop: 12 }}>
+          <View style={{ marginBottom: 14 }}>
             <Text style={{ color: theme.sub, fontSize: 12, fontWeight: '800', marginBottom: 8 }}>
               {t('details.gallery', { count: it.images.length - 1 })}
             </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 8 }}
-            >
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {it.images.slice(1).map((uri, idx) => (
-                <Pressable
-                  key={`${uri}-${idx}`}
-                  onPress={() => onOpenGallery && onOpenGallery(it.images, idx + 1)}
-                >
+                <Pressable key={`${uri}-${idx}`} onPress={() => onOpenGallery && onOpenGallery(it.images, idx + 1)}>
                   <View
                     style={{
-                      width: 100,
-                      height: 100,
-                      borderRadius: 8,
+                      width: 88,
+                      height: 88,
+                      borderRadius: 10,
                       overflow: 'hidden',
                       borderWidth: 1,
                       borderColor: theme.line,
                       backgroundColor: theme.bgAlt,
                     }}
                   >
-                    <Image
-                      source={{ uri }}
-                      style={{ width: '100%', height: '100%' }}
-                      resizeMode="cover"
-                    />
+                    <Image source={{ uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
                   </View>
                 </Pressable>
               ))}
@@ -479,21 +588,20 @@ export default function ComicDetails({
           </View>
         )}
 
-        <Text style={{ color: theme.text, fontSize: 20, fontWeight: '700', lineHeight: 28 }}>
-          {it.trTitle || it.title || `(${t('common.noTitle')})`}
-        </Text>
-
         {!!it.info && (
           <View
             style={{
-              marginTop: 12,
               padding: 12,
-              backgroundColor: theme.bg,
-              borderRadius: 10,
+              backgroundColor: theme.card,
+              borderRadius: 16,
               borderWidth: 1,
               borderColor: theme.line,
+              marginBottom: 14,
             }}
           >
+            <Text style={{ color: theme.sub, fontWeight: '900', fontSize: 12, marginBottom: 8 }}>
+              {t('details.description')}
+            </Text>
             <ReadMoreText
               text={it.info}
               numberOfLines={4}
@@ -505,98 +613,25 @@ export default function ComicDetails({
 
         <View
           style={{
-            marginTop: 12,
-            padding: 10,
-            backgroundColor: theme.chip,
-            borderRadius: 10,
+            padding: 12,
+            backgroundColor: theme.card,
+            borderRadius: 16,
+            borderWidth: 1,
+            borderColor: theme.line,
+            marginBottom: 16,
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',
+            gap: 12,
           }}
         >
-          <Text style={{ color: theme.sub, fontSize: 13 }}>{t('details.estimatedValue')}</Text>
-          <Text style={{ color: theme.text, fontWeight: '800', fontSize: 16 }}>
+          <Text style={{ color: theme.sub, fontSize: 13, fontWeight: '800' }}>
+            {t('details.estimatedValue')}
+          </Text>
+          <Text style={{ color: theme.text, fontWeight: '900', fontSize: 16 }} numberOfLines={1}>
             {fmtMoney(valueInCurrency(it, displayCcy, fxMatrixDetail), displayCcy)}
           </Text>
         </View>
-
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'flex-end',
-            alignItems: 'center',
-            gap: 10,
-            marginTop: 16,
-            marginBottom: 8,
-          }}
-        >
-          <Pressable
-            onPress={onEdit}
-            style={({ pressed }) => ({
-              opacity: pressed ? 0.6 : 1,
-              backgroundColor: theme.bgAlt,
-              paddingVertical: 6,
-              paddingHorizontal: 10,
-              borderRadius: 10,
-            })}
-          >
-            <Feather name="edit-3" size={16} color={theme.sub} />
-          </Pressable>
-
-          <Pressable
-            onPress={onToggleFav}
-            style={({ pressed }) => ({
-              opacity: pressed ? 0.6 : 1,
-              backgroundColor: theme.bgAlt,
-              paddingVertical: 6,
-              paddingHorizontal: 10,
-              borderRadius: 10,
-            })}
-          >
-            <Feather name="heart" size={16} color={isFav ? '#e11d48' : theme.sub} />
-          </Pressable>
-
-          <Pressable
-            onPress={openReminderPicker}
-            style={({ pressed }) => ({
-              opacity: pressed ? 0.6 : 1,
-              backgroundColor: theme.bgAlt,
-              paddingVertical: 6,
-              paddingHorizontal: 10,
-              borderRadius: 10,
-              position: 'relative',
-            })}
-          >
-            <Feather
-              name="bell"
-              size={16}
-              color={upcomingReminders.length ? theme.primary : theme.sub}
-            />
-          </Pressable>
-
-          <Pressable
-            onPress={() => {
-              openConfirm({
-                title: t('common.delete'),
-                message: t('common.confirmDelete'),
-                confirmText: t('common.delete'),
-                cancelText: t('common.cancel'),
-                destructive: true,
-                onConfirm: onDelete,
-              });
-            }}
-            style={({ pressed }) => ({
-              opacity: pressed ? 0.6 : 1,
-              backgroundColor: theme.bgAlt,
-              paddingVertical: 6,
-              paddingHorizontal: 10,
-              borderRadius: 10,
-            })}
-          >
-            <Feather name="trash-2" size={16} color={theme.sub} />
-          </Pressable>
-        </View>
-      </View>
 
       {DETAIL_SECTIONS.comics.map((section) => {
         if (section.id === 'notes') {
@@ -1061,6 +1096,7 @@ export default function ComicDetails({
         theme={theme}
         destructive={confirmState?.destructive}
       />
+      </View>
     </ScrollView>
   );
 }
