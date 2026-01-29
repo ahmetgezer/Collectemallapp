@@ -424,11 +424,22 @@ export default function ComicDetails({
           </View>
         )}
 
-        {/* soft dark overlay */}
-        <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.18)' }]} />
-        {/* faux gradient (darker at bottom) */}
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 260, backgroundColor: 'rgba(0,0,0,0.72)' }} />
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 200, height: 120, backgroundColor: 'rgba(0,0,0,0.28)' }} />
+        {/* gradient overlay for readability */}
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFillObject, { flexDirection: 'column' }]}
+        >
+          {Array.from({ length: 18 }).map((_, idx) => {
+            const t = idx / 17;
+            const alpha = Math.pow(t, 3) * 0.78;
+            return (
+              <View
+                key={`hero-grad-${idx}`}
+                style={{ flex: 1, backgroundColor: `rgba(0,0,0,${alpha})` }}
+              />
+            );
+          })}
+        </View>
 
         <Pressable
           onPress={onBack}
