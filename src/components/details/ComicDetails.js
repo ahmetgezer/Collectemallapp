@@ -27,9 +27,6 @@ import MusicSuggestionCard from '../MusicSuggestionCard';
 import ReadMoreText from '../ReadMoreText';
 import TagsRow from '../TagsRow';
 
-const HERO_GRADIENT_STEPS = 64;
-const HERO_GRADIENT_INDEXES = Array.from({ length: HERO_GRADIENT_STEPS }, (_, i) => i);
-
 export default function ComicDetails({
   it,
   theme,
@@ -190,6 +187,7 @@ export default function ComicDetails({
   const { width: screenWidth } = useWindowDimensions();
   const heroHeight = Math.max(360, Math.min(560, Math.round(screenWidth * 1.22)));
   const { r: bgR, g: bgG, b: bgB } = hexToRgb(theme.bg || '#000');
+  const heroGradientSteps = 18;
 
   const locale = i18n.language?.startsWith('tr') ? 'tr-TR' : 'en-US';
   const fxMatrixDetail = React.useMemo(() => buildRatesMatrix(fx), [fx]);
@@ -430,12 +428,11 @@ export default function ComicDetails({
 
         {/* cover -> app background transition */}
         <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { flexDirection: 'column' }]}>
-          {HERO_GRADIENT_INDEXES.map((idx) => {
-            const t = HERO_GRADIENT_STEPS <= 1 ? 1 : idx / (HERO_GRADIENT_STEPS - 1);
-            // Keep most of the cover visible; fade mainly in the bottom half.
-            const startAt = 0.55;
+          {Array.from({ length: heroGradientSteps }).map((_, idx) => {
+            const t = heroGradientSteps <= 1 ? 1 : idx / (heroGradientSteps - 1);
+            const startAt = 0.25;
             const tt = Math.max(0, (t - startAt) / (1 - startAt));
-            const alpha = Math.min(1, Math.pow(tt, 1.8));
+            const alpha = Math.pow(tt, 2.4);
             return (
               <View
                 key={`hero-grad-${idx}`}
