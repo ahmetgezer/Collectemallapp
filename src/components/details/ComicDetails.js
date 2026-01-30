@@ -14,9 +14,10 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { DETAIL_SECTIONS, getFieldRule } from '../../constants/dataDictionary';
 import { useGradingStore } from '../../store/slices/gradingSlice';
-import { hexToRgb, initials, stringToColor } from '../../theme/colors';
+import { initials, stringToColor } from '../../theme/colors';
 import { buildRatesMatrix, fmtMoney, valueInCurrency } from '../../utils/currency';
 import { formatGrade } from '../../utils/gradingService';
 import { getRecommendationAds } from '../../services/newsAds';
@@ -27,8 +28,7 @@ import MusicSuggestionCard from '../MusicSuggestionCard';
 import ReadMoreText from '../ReadMoreText';
 import TagsRow from '../TagsRow';
 
-const HERO_GRADIENT_STEPS = 64;
-const HERO_GRADIENT_INDEXES = Array.from({ length: HERO_GRADIENT_STEPS }, (_, i) => i);
+const HERO_GRADIENT_START = 0.55;
 
 export default function ComicDetails({
   it,
@@ -189,7 +189,6 @@ export default function ComicDetails({
 
   const { width: screenWidth } = useWindowDimensions();
   const heroHeight = Math.max(360, Math.min(560, Math.round(screenWidth * 1.22)));
-  const { r: bgR, g: bgG, b: bgB } = hexToRgb(theme.bg || '#000');
 
   const locale = i18n.language?.startsWith('tr') ? 'tr-TR' : 'en-US';
   const fxMatrixDetail = React.useMemo(() => buildRatesMatrix(fx), [fx]);
@@ -429,20 +428,18 @@ export default function ComicDetails({
         )}
 
         {/* cover -> app background transition */}
-        <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { flexDirection: 'column' }]}>
-          {HERO_GRADIENT_INDEXES.map((idx) => {
-            const t = HERO_GRADIENT_STEPS <= 1 ? 1 : idx / (HERO_GRADIENT_STEPS - 1);
-            // Keep most of the cover visible; fade mainly in the bottom half.
-            const startAt = 0.55;
-            const tt = Math.max(0, (t - startAt) / (1 - startAt));
-            const alpha = Math.min(1, Math.pow(tt, 1.8));
-            return (
-              <View
-                key={`hero-grad-${idx}`}
-                style={{ flex: 1, backgroundColor: `rgba(${bgR},${bgG},${bgB},${alpha})` }}
-              />
-            );
-          })}
+        <View pointerEvents="none" style={StyleSheet.absoluteFillObject}>
+          <Svg width="100%" height="100%" style={StyleSheet.absoluteFillObject}>
+            <Defs>
+              <LinearGradient id="heroFade" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0%" stopColor={theme.bg} stopOpacity={0} />
+                <Stop offset={`${Math.round(HERO_GRADIENT_START * 100)}%`} stopColor={theme.bg} stopOpacity={0} />
+                <Stop offset="85%" stopColor={theme.bg} stopOpacity={0.65} />
+                <Stop offset="100%" stopColor={theme.bg} stopOpacity={1} />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="100%" fill="url(#heroFade)" />
+          </Svg>
         </View>
 
         {/* back */}
