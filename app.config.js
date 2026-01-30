@@ -47,7 +47,7 @@ module.exports = ({ config }) => {
   // Return merged config
   return {
     ...config,
-    name: config.name || 'celapp',
+    name: config.name || "Collect 'Em All",
     slug: config.slug || 'celapp',
     extra,
   };
