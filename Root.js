@@ -14,6 +14,7 @@ import Fuse from 'fuse.js';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as Print from 'expo-print';
 import { useTranslation } from 'react-i18next';
+import { sendEmailVerification as firebaseSendEmailVerification } from 'firebase/auth';
 import {
   BackHandler,
   AppState,
@@ -488,55 +489,48 @@ export default function Root() {
     })();
   }, [collectionType, hydrated, view]);
 
-  // Entry gate enforcement: require sign-in before showing app UI.
-  useEffect(() => {
-    if (!hydrated) return;
-    if (!cloud?.ready) return;
-    if (view === 'lock') return;
-    if (view === 'account_form') return; // don't interrupt while typing
-
-    (async () => {
-      if (!cloudConnected) {
-        setView('account_gate');
-        return;
-      }
+  // Entry gate enforcement: require sign-in before showing app UI. 
+  useEffect(() => { 
+    if (!hydrated) return; 
+    if (!cloud?.ready) return; 
+    if (view === 'lock') return; 
+    if (view === 'account_form') return; // don't interrupt while typing 
+ 
+    (async () => { 
+      if (!cloudConnected) { 
+        setView('account_gate'); 
+        return; 
+      } 
 
       // Email doğrulama zorunluluğu
       const user = cloud?.user;
       const isEmailProvider = !!user?.providerData?.find((p) => p.providerId === 'password');
-      if (isEmailProvider && user && user.emailVerified === false) {
-        setView('email_verify_required');
-        return;
-      }
-
-      // Wait for profile to load, but do not force a completion screen.
-      if (!profileLoaded) {
-        setView('boot');
-        return;
-      }
-
-      const uid = user?.uid || null;
-      if (!uid) {
-        lastAuthUidRef.current = null;
-        setRequireCollectionSelect(false);
-      } else if (lastAuthUidRef.current !== uid) {
-        lastAuthUidRef.current = uid;
-        setRequireCollectionSelect(true);
-        setView('chooseType');
-        return;
-      }
-      if (requireCollectionSelect) {
-        if (!collectionType) {
-          if (view !== 'chooseType') setView('chooseType');
-          return;
-        }
-        setRequireCollectionSelect(false);
-      }
-
-      if (!initialRouteSetRef.current) {
-        initialRouteSetRef.current = true;
-        if (!collectionType) setView('chooseType');
-      }
+      if (isEmailProvider && user && user.emailVerified === false) { 
+        setView('email_verify_required'); 
+        return; 
+      } 
+ 
+      // Profile loads asynchronously; do not block navigation flow on it. 
+ 
+      const uid = user?.uid || null; 
+      if (!uid) { 
+        lastAuthUidRef.current = null; 
+        setRequireCollectionSelect(false); 
+      } else if (lastAuthUidRef.current !== uid) { 
+        lastAuthUidRef.current = uid; 
+        setRequireCollectionSelect(true); 
+        setView('chooseType'); 
+        return; 
+      } 
+      if (requireCollectionSelect) { 
+        if (view !== 'chooseType') setView('chooseType'); 
+        return; 
+      } 
+ 
+      if (!initialRouteSetRef.current) { 
+        initialRouteSetRef.current = true; 
+        if (!collectionType) setView('chooseType'); 
+      } 
     })();
   }, [
     cloud?.ready,
@@ -691,7 +685,8 @@ export default function Root() {
           title="Doğrulama E-postası Gönder"
           onPress={async () => {
             try {
-              await cloud?.user?.sendEmailVerification();
+              if (!user) throw new Error('No user');
+              await firebaseSendEmailVerification(user);
               alertInfo(
                 t('account.emailVerification.sentTitle'),
                 t('account.emailVerification.sentBody')
@@ -4441,7 +4436,9 @@ export default function Root() {
         }}
         onSendEmailVerification={async () => {
           try {
-            await cloud?.user?.sendEmailVerification();
+            const user = cloud?.user;
+            if (!user) throw new Error('No user');
+            await firebaseSendEmailVerification(user);
             alertInfo(
               t('account.emailVerification.sentTitle'),
               t('account.emailVerification.sentBody')
@@ -7404,7 +7401,12 @@ export default function Root() {
         </View>
       </Modal>
 
-      {collectionType && !modelCarFilterOpen && !rateModal && !sellSimOpen && !scanOpen && (
+      {collectionType &&
+        view !== 'boot' &&
+        !modelCarFilterOpen &&
+        !rateModal &&
+        !sellSimOpen &&
+        !scanOpen && (
         <View
           style={{
             backgroundColor: theme.bg,

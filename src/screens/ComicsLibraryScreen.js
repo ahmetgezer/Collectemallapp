@@ -13,7 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import AnimatedPressable from '../components/AnimatedPressable';
 import Chip from '../components/AppChip';
@@ -151,6 +151,8 @@ function toSentenceCase(value, locale) {
 
 export default function ComicsLibraryScreen(props) {
   const { t, i18n } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const modalBottomPadding = 16 + Math.max(insets.bottom, 40);
   const {
     theme,
     viewModeComics,
@@ -522,7 +524,7 @@ export default function ComicsLibraryScreen(props) {
                     style={{
                       paddingHorizontal: 16,
                       paddingTop: 16,
-                      paddingBottom: 40,
+                      paddingBottom: modalBottomPadding,
                       borderTopWidth: 1,
                       borderTopColor: theme.line,
                       backgroundColor: theme.card,
@@ -1021,7 +1023,7 @@ export default function ComicsLibraryScreen(props) {
                 >
                   {t('empty.comics.body')}
                 </Text>
-                <View style={{ width: 180 }}>
+                <View style={{ width: '100%', maxWidth: 260 }}>
                   <AnimatedPressable
                     onPress={() => openWriteView('addItem')}
                     haptic={true}
@@ -1044,9 +1046,16 @@ export default function ComicsLibraryScreen(props) {
                     >
                       <Feather name="plus-circle" size={20} color={theme.primaryText} />
                       <Text
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
                         style={[
                           ss.btnText,
-                          { color: theme.primaryText, fontWeight: '700', fontSize: 16 },
+                          {
+                            color: theme.primaryText,
+                            fontWeight: '700',
+                            fontSize: 16,
+                            flexShrink: 1,
+                          },
                         ]}
                       >
                         {t('actions.addComic')}

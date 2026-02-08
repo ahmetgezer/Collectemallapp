@@ -207,7 +207,7 @@ export default function MangaLibraryScreen({
                 >
                   {t('empty.manga.body')}
                 </Text>
-                <View style={{ width: 180 }}>
+                <View style={{ width: '100%', maxWidth: 260 }}>
                   <AnimatedPressable
                     onPress={() => openWriteView('addManga')}
                     haptic={true}
@@ -230,9 +230,16 @@ export default function MangaLibraryScreen({
                     >
                       <Feather name="plus-circle" size={20} color={theme.primaryText} />
                       <Text
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
                         style={[
                           ss.btnText,
-                          { color: theme.primaryText, fontWeight: '700', fontSize: 16 },
+                          {
+                            color: theme.primaryText,
+                            fontWeight: '700',
+                            fontSize: 16,
+                            flexShrink: 1,
+                          },
                         ]}
                       >
                         {t('actions.addManga')}
