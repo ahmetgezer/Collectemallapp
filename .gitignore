@@ -52,3 +52,8 @@ HOTWHEELS.js
 Navigation.js
 StoreTest.js
 /app/
+
+# Build artifacts
+.eas-build-*.log
+*.apk
+*.aab

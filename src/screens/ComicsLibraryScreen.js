@@ -152,7 +152,7 @@ function toSentenceCase(value, locale) {
 export default function ComicsLibraryScreen(props) {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const modalBottomPadding = 16 + Math.max(insets.bottom, 40);
+  const modalBottomPadding = 16 + Math.max(insets.bottom, 60);
   const {
     theme,
     viewModeComics,

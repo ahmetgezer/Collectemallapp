@@ -1,5 +1,27 @@
 {
   "build": {
+    "free": {
+      "releaseChannel": "production",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_VARIANT": "free",
+        "ADS_ENABLED": "true"
+      }
+    },
+    "pro": {
+      "releaseChannel": "production",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_VARIANT": "pro",
+        "ADS_ENABLED": "false"
+      }
+    },
     "preview": {
       "releaseChannel": "preview",
       "distribution": "internal",
