@@ -22,8 +22,6 @@ const CARD_HEIGHT = 140;
 const CARD_WIDTH = 260;
 const CARD_RADIUS = 10;
 const REFRESH_WIDTH = 40;
-const CARD_GRADIENT_STEPS = 14;
-const CARD_GRADIENT_INDEXES = Array.from({ length: CARD_GRADIENT_STEPS }, (_, i) => i);
 
 export default function FigureNews({ theme }) {
   const { t } = useTranslation();
@@ -147,20 +145,10 @@ export default function FigureNews({ theme }) {
               ) : (
                 <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.line }]} />
               )}
-              <View pointerEvents="none" style={[StyleSheet.absoluteFill, { flexDirection: 'column' }]}>
-                {CARD_GRADIENT_INDEXES.map((idx) => {
-                  const t = CARD_GRADIENT_STEPS <= 1 ? 1 : idx / (CARD_GRADIENT_STEPS - 1);
-                  const startAt = 0.35;
-                  const tt = Math.max(0, (t - startAt) / (1 - startAt));
-                  const alpha = Math.pow(tt, 2.2) * 0.78;
-                  return (
-                    <View
-                      key={`news-grad-${idx}`}
-                      style={{ flex: 1, backgroundColor: `rgba(8, 8, 20, ${alpha})` }}
-                    />
-                  );
-                })}
-              </View>
+              <View
+                pointerEvents="none"
+                style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(8, 8, 20, 0.45)' }]}
+              />
               <View style={styles.newsTextWrap}>
                 {!!item.sponsored && (
                   <Text style={[styles.sponsoredText, { color: '#E5E7EB' }]}>
