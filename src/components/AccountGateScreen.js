@@ -321,7 +321,7 @@ export default function AccountGateScreen({
                         borderRadius: 14,
                         paddingHorizontal: 12,
                         paddingVertical: 12,
-                        color: '#ffffff',
+                        color: '#111827',
                         borderWidth: 1,
                         borderColor: 'rgba(255,255,255,0.12)',
                       }}
@@ -344,7 +344,7 @@ export default function AccountGateScreen({
                         borderRadius: 14,
                         paddingHorizontal: 12,
                         paddingVertical: 12,
-                        color: '#ffffff',
+                        color: '#111827',
                         borderWidth: 1,
                         borderColor: 'rgba(255,255,255,0.12)',
                       }}
@@ -367,7 +367,7 @@ export default function AccountGateScreen({
                         borderRadius: 14,
                         paddingHorizontal: 12,
                         paddingVertical: 12,
-                        color: '#ffffff',
+                        color: '#111827',
                         borderWidth: 1,
                         borderColor: 'rgba(255,255,255,0.12)',
                       }}
@@ -475,7 +475,7 @@ export default function AccountGateScreen({
                         borderRadius: 14,
                         paddingHorizontal: 12,
                         paddingVertical: 12,
-                        color: '#ffffff',
+                        color: '#111827',
                         borderWidth: 1,
                         borderColor: 'rgba(255,255,255,0.12)',
                       }}
