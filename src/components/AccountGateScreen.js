@@ -14,6 +14,7 @@ import { ImageBackground as ExpoImageBackground } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 
 const gateLogoImage = require('../../assets/images/gate-logo.png');
 const signInBackgrounds = [
@@ -57,6 +58,43 @@ function PrimaryButton({ label, onPress, disabled }) {
   );
 }
 
+function GoogleButton({ label, onPress, disabled }) {
+  return (
+    <Pressable
+      onPress={disabled ? undefined : onPress}
+      disabled={!!disabled}
+      style={({ pressed }) => ({
+        width: '100%',
+        borderRadius: 14,
+        backgroundColor: 'rgba(255,255,255,0.92)',
+        paddingVertical: 16,
+        paddingHorizontal: 16,
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexDirection: 'row',
+        gap: 10,
+        opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
+      })}
+    >
+      <View
+        style={{
+          width: 24,
+          height: 24,
+          borderRadius: 999,
+          borderWidth: 1,
+          borderColor: 'rgba(17,24,39,0.18)',
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: '#ffffff',
+        }}
+      >
+        <Ionicons name="logo-google" size={14} color="#4285F4" />
+      </View>
+      <Text style={{ color: '#111827', fontWeight: '900', fontSize: 15 }}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function LinkText({ label, onPress, color = '#ffffff', align = 'center' }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
@@ -68,6 +106,7 @@ function LinkText({ label, onPress, color = '#ffffff', align = 'center' }) {
 export default function AccountGateScreen({
   theme,
   cloudBusy,
+  onGoogle,
   onSignInEmail,
   onSignUpEmail,
   onResetPassword,
@@ -90,6 +129,15 @@ export default function AccountGateScreen({
   const [password, setPassword] = React.useState('');
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState('');
+
+  const onGooglePress = React.useCallback(async () => {
+    try {
+      setError('');
+      await onGoogle?.();
+    } catch (e) {
+      setError(String(e?.message || e));
+    }
+  }, [onGoogle]);
 
   const prefetchLocalAsset = React.useCallback((source) => {
     try {
@@ -589,6 +637,17 @@ export default function AccountGateScreen({
                     onPress={submit}
                     disabled={!canSubmit}
                   />
+
+                  {!!onGoogle && (
+                    <>
+                      <View style={{ height: 12 }} />
+                      <GoogleButton
+                        label={t('account.actions.google')}
+                        onPress={onGooglePress}
+                        disabled={!!cloudBusy || submitting}
+                      />
+                    </>
+                  )}
 
                   <View style={{ height: 12 }} />
 
