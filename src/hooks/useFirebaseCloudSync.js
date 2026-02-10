@@ -99,7 +99,11 @@ async function openAuthSession(req, { shouldUseProxy, proxyUri, redirectUri }) {
     ? `${proxyUri}/start?${new URLSearchParams({ authUrl, returnUrl }).toString()}`
     : authUrl;
 
-  return WebBrowser.openAuthSessionAsync(startUrl, returnUrl, { showInRecents: true });
+  return WebBrowser.openAuthSessionAsync(startUrl, returnUrl, {
+    // Avoid leaving a separate Chrome Custom Tab task in Android recents.
+    showInRecents: false,
+    createTask: false,
+  });
 }
 
 function normalizeId(id) {
