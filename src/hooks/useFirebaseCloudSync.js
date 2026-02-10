@@ -1,6 +1,5 @@
 import * as WebBrowser from 'expo-web-browser';
 import { AuthRequest, ResponseType, makeRedirectUri, getDefaultReturnUrl } from 'expo-auth-session';
-import Constants, { ExecutionEnvironment } from 'expo-constants';
 import appJson from '../../app.json';
 import { Platform } from 'react-native';
 import React from 'react';
@@ -66,13 +65,6 @@ function getFirebaseAuthErrorMessage(t, err) {
   }
 }
 
-function isExpoGo() {
-  return (
-    Constants?.executionEnvironment === ExecutionEnvironment.StoreClient ||
-    Constants?.appOwnership === 'expo'
-  );
-}
-
 function getRedirectUri() {
   const owner = (appJson && appJson.expo && appJson.expo.owner) || null;
   const slug = (appJson && appJson.expo && appJson.expo.slug) || null;
@@ -81,9 +73,11 @@ function getRedirectUri() {
   const scheme = (appJson && appJson.expo && appJson.expo.scheme) || undefined;
   const nativeRedirectUri = makeRedirectUri({ scheme });
 
-  // Force the Expo proxy when available. This avoids redirect URI mismatches in Expo Go
-  // (native `exp://` or custom scheme redirects are not valid for a Web OAuth client).
-  const shouldUseProxy = isExpoGo() && Boolean(proxyUri);
+  // We currently authenticate with Google's *Web* OAuth client id (googleWebClientId).
+  // Web OAuth clients require an HTTPS redirect URI, so we use the Expo proxy when available
+  // for both Expo Go and standalone builds. The proxy will redirect back into the app via the
+  // `returnUrl` deep link we pass to `/start`.
+  const shouldUseProxy = Boolean(proxyUri);
   return {
     redirectUri: shouldUseProxy ? proxyUri : nativeRedirectUri,
     proxyUri,
