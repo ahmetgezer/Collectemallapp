@@ -75,7 +75,7 @@ const styles = {
 export default function FiguresModelCarsHomeScreen(props) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const modalBottomPadding = 16 + Math.max(insets.bottom, 60);
+  const modalBottomPadding = 24 + Math.max(insets.bottom, 90);
   const { theme, collectionType } = props;
   const {
     searchOpen,

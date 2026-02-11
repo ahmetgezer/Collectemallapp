@@ -137,7 +137,7 @@ import { useOverlayStack } from './src/hooks/useOverlayStack';
 import { useSponsoredAds } from './src/hooks/useSponsoredAds';
 import { useRootNavigation } from './src/hooks/useRootNavigation';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore/lite';
-import { getFirebaseDb } from './src/firebase';
+import { getFirebaseAuth, getFirebaseDb } from './src/firebase';
 import { getUserProfile, isUserProfileComplete } from './src/services/userProfile';
 
 // Türkçe karakter desteği için global ayarlar
@@ -175,7 +175,13 @@ import {
   useModelCars,
   useModelCarsFavorites,
 } from './src/shared/hooks';
-import { hydrateAllStores, useAppStore } from './src/store';
+import {
+  hydrateAllStores,
+  useAppStore,
+  useFiguresStore,
+  useMangaStore,
+  useModelCarsStore,
+} from './src/store';
 import { useComicsStore } from './src/store/slices/comicsSlice';
 import { useGradingStore } from './src/store/slices/gradingSlice';
 
@@ -261,6 +267,7 @@ export default function Root() {
   const drive = useGoogleDriveBackup();
   const [userProfile, setUserProfile] = useState(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
+  const [accountReadyUid, setAccountReadyUid] = useState(null);
   const [isOffline, setIsOffline] = useState(false);
   const [networkReady, setNetworkReady] = useState(false);
 
@@ -311,17 +318,37 @@ export default function Root() {
     let cancelled = false;
 
     (async () => {
-      const cachedProfile = await storage.get('profile.main', null);
-      const hasCachedProfile = !!cachedProfile;
-      if (!cancelled && cachedProfile) {
-        setUserProfile(cachedProfile);
-        setProfileLoaded(true);
+      const uid = cloud?.user?.uid || null;
+      const email = String(cloud?.user?.email || '').trim();
+
+      // Wait until account switching cleanup (if any) is completed.
+      if (cloudConnected && uid && accountReadyUid && accountReadyUid !== uid) {
+        return;
       }
 
-      if (!cloudConnected || !cloud?.user?.uid) {
+      if (!cloudConnected || !uid) {
         setUserProfile(null);
         setProfileLoaded(true);
         return;
+      }
+
+      const uidKey = `profile.main.${uid}`;
+      const cachedByUid = await storage.get(uidKey, null);
+      const legacyCached = cachedByUid ? null : await storage.get('profile.main', null);
+      const legacyEmail = String(legacyCached?.email || '').trim();
+      const legacyMatches = !!email && !!legacyEmail && legacyEmail === email;
+      const cachedProfile = cachedByUid || (legacyMatches ? legacyCached : null);
+      const hasCachedProfile = !!cachedProfile;
+
+      if (!cancelled && cachedProfile) {
+        setUserProfile(cachedProfile);
+        setProfileLoaded(true);
+        if (!cachedByUid) {
+          // Migrate legacy cache to uid-scoped cache to avoid cross-account leaks.
+          try {
+            await storage.set(uidKey, cachedProfile);
+          } catch {}
+        }
       }
 
       const normalizeProfile = (profile, user) => {
@@ -360,16 +387,16 @@ export default function Root() {
       }
       try {
         const db = getFirebaseDb();
-        const profile = await getUserProfile(db, cloud.user.uid);
+        const profile = await getUserProfile(db, uid);
         if (!cancelled) {
           if (profile) {
             const normalized = normalizeProfile(profile, cloud?.user);
             if (normalized) {
               setUserProfile(normalized);
-              await storage.set('profile.main', normalized);
+              await storage.set(uidKey, normalized);
             } else {
               setUserProfile(profile);
-              await storage.set('profile.main', profile);
+              await storage.set(uidKey, profile);
             }
           } else if (cachedProfile) {
             setUserProfile(cachedProfile);
@@ -377,7 +404,7 @@ export default function Root() {
             const fallback = normalizeProfile(null, cloud?.user);
             if (fallback) {
               setUserProfile(fallback);
-              await storage.set('profile.main', fallback);
+              await storage.set(uidKey, fallback);
             }
           }
         }
@@ -388,7 +415,7 @@ export default function Root() {
         } else if (!cancelled) {
           const fallback = normalizeProfile(null, cloud?.user);
           setUserProfile(fallback);
-          if (fallback) await storage.set('profile.main', fallback);
+          if (fallback) await storage.set(uidKey, fallback);
         }
       } finally {
         if (fallbackTimer) clearTimeout(fallbackTimer);
@@ -399,7 +426,7 @@ export default function Root() {
     return () => {
       cancelled = true;
     };
-  }, [cloud?.user?.uid, cloudConnected]);
+  }, [accountReadyUid, cloud?.user?.email, cloud?.user?.uid, cloudConnected]);
 
   const updateCloudStatus = useAppStore((state) => state.updateCloudStatus);
 
@@ -448,6 +475,120 @@ export default function Root() {
   }, [view]);
   const [requireCollectionSelect, setRequireCollectionSelect] = useState(false);
   const lastAuthUidRef = useRef(null);
+  const didShowChooseTypeAfterConnectRef = useRef(false);
+
+  const resetLocalForAccountSwitch = useCallback(async ({ fromUid, toUid } = {}) => {
+    // 1) Clear in-memory first to avoid UI flashes/leaks.
+    try {
+      useComicsStore.getState().setCollection([]);
+      useComicsStore.getState().setFavorites([]);
+    } catch {}
+    try {
+      useFiguresStore.getState().setFigures([]);
+      useFiguresStore.getState().setFavorites([]);
+    } catch {}
+    try {
+      useMangaStore.getState().setManga([]);
+      useMangaStore.getState().setFavorites([]);
+    } catch {}
+    try {
+      useModelCarsStore.getState().setModelCars([]);
+      useModelCarsStore.getState().setFavorites([]);
+    } catch {}
+    try {
+      useAppStore.setState({
+        wishlist: [],
+        snapshots: [],
+        localDirtyAt: 0,
+        cloudStatus: { lastSyncAt: 0, lastDirection: null, remoteUpdatedAt: 0, hasConflict: false },
+      });
+    } catch {}
+
+    try {
+      setUserProfile(null);
+      setProfileLoaded(false);
+    } catch {}
+
+    setProfileName('');
+    setProfileNameDraft('');
+    setCollectionType(null);
+    setRequireCollectionSelect(true);
+    setView('chooseType');
+
+    // Avoid stale backup pushes during the first-login sync effect.
+    try {
+      backupDataRef.current = null;
+    } catch {}
+
+    // 2) Clear persisted keys (best-effort; ignore failures).
+    const keys = [
+      // Collections + favorites
+      'collection',
+      'favorites_comics',
+      'figures',
+      'favorites_figures',
+      'manga',
+      'favorites_manga',
+      'model_cars',
+      'favorites_modelcars',
+
+      // App/user data
+      'wishlist',
+      'snapshots',
+      'profile.name',
+      'profile.main',
+      'collection.type',
+
+      // User-scoped prefs (avoid leaking between accounts)
+      'settings',
+      'fx.multi',
+      'ui.ccy.display',
+      'badges.state',
+      'badges.events',
+      'gamification.mastery',
+      'gamification.itemMilestones',
+      'gamification.streak',
+      'gamification.weekly',
+      'gamification.season',
+      'gamification.dailyXp',
+
+      // Cloud sync bookkeeping
+      'cloud.localDirtyAt',
+      'cloud.status',
+      'cloud.auto.lastAt',
+      'cloud.sync.backoffUntil',
+      'cloud.sync.failCount',
+      'cloud.sync.lastAlertAt',
+    ];
+
+    await Promise.all(
+      keys.map(async (k) => {
+        try {
+          await storage.del(k);
+        } catch {}
+      })
+    );
+
+    // Also clear uid-scoped caches for the previous user (if any).
+    if (fromUid) {
+      try {
+        await storage.del(`profile.main.${fromUid}`);
+      } catch {}
+      try {
+        await storage.del(`cloud.initialSync.done.${fromUid}`);
+      } catch {}
+    }
+    if (toUid) {
+      try {
+        await storage.del(`cloud.initialSync.done.${toUid}`);
+      } catch {}
+    }
+
+    // Re-hydrate stores from the now-clean storage to keep everything consistent.
+    try {
+      await hydrateAllStores();
+    } catch {}
+  }, []);
 
   useEffect(() => {
     if (!cloudConnected) return;
@@ -494,10 +635,12 @@ export default function Root() {
     if (!hydrated) return;
     if (!cloud?.ready) return;
     if (view === 'lock') return;
-    if (view === 'account_form') return; // don't interrupt while typing
+    if (view === 'account_form' && !cloudConnected) return; // don't interrupt while typing
 
     (async () => {
       if (!cloudConnected) {
+        didShowChooseTypeAfterConnectRef.current = false;
+        setAccountReadyUid(null);
         setView('account_gate');
         return;
       }
@@ -514,10 +657,38 @@ export default function Root() {
 
       const uid = user?.uid || null;
       if (!uid) {
+        didShowChooseTypeAfterConnectRef.current = false;
+        setAccountReadyUid(null);
         lastAuthUidRef.current = null;
         setRequireCollectionSelect(false);
       } else if (lastAuthUidRef.current !== uid) {
         lastAuthUidRef.current = uid;
+
+        // Account isolation: if the signed-in uid is different from the last uid used on this device,
+        // wipe local caches to avoid leaking collections/profiles across accounts.
+        try {
+          const stored = await storage.get('auth.lastUid', null);
+          const lastUid = typeof stored === 'string' && stored.trim() ? stored.trim() : null;
+          if (lastUid && lastUid !== uid) {
+            await resetLocalForAccountSwitch({ fromUid: lastUid, toUid: uid });
+          }
+          await storage.set('auth.lastUid', uid);
+        } catch {}
+
+        setAccountReadyUid(uid);
+      }
+
+      // Ensure accountReadyUid is set for the current user even if this is the same uid as last time.
+      if (accountReadyUid !== uid) {
+        try {
+          await storage.set('auth.lastUid', uid);
+        } catch {}
+        setAccountReadyUid(uid);
+      }
+
+      // After (re)connecting, always show type selection once.
+      if (!didShowChooseTypeAfterConnectRef.current) {
+        didShowChooseTypeAfterConnectRef.current = true;
         setRequireCollectionSelect(true);
         setView('chooseType');
         return;
@@ -537,7 +708,9 @@ export default function Root() {
     cloudConnected,
     collectionType,
     hydrated,
+    accountReadyUid,
     profileLoaded,
+    resetLocalForAccountSwitch,
     requireCollectionSelect,
     userProfile,
     view,
@@ -548,6 +721,8 @@ export default function Root() {
   useEffect(() => {
     if (cloudConnected) return;
     lastAuthUidRef.current = null;
+    didShowChooseTypeAfterConnectRef.current = false;
+    setAccountReadyUid(null);
     setRequireCollectionSelect(false);
   }, [cloudConnected]);
   // Profil adı modalı (ilk girişte veya eksikse) ve email doğrulama ekranı
@@ -643,7 +818,10 @@ export default function Root() {
             setProfileName(display);
             storage.set('profile.name', display);
           }
-          storage.set('profile.main', p);
+          try {
+            const uid = cloud?.user?.uid;
+            if (uid) storage.set(`profile.main.${uid}`, p);
+          } catch {}
 
           if (profileEditOpen) {
             setProfileEditOpen(false);
@@ -685,8 +863,10 @@ export default function Root() {
           title="Doğrulama E-postası Gönder"
           onPress={async () => {
             try {
-              if (!user) throw new Error('No user');
-              await firebaseSendEmailVerification(user);
+              const auth = getFirebaseAuth?.();
+              const currentUser = auth?.currentUser || user;
+              if (!currentUser) throw new Error('No user');
+              await firebaseSendEmailVerification(currentUser);
               alertInfo(
                 t('account.emailVerification.sentTitle'),
                 t('account.emailVerification.sentBody')
@@ -1468,6 +1648,8 @@ export default function Root() {
       // Only run the "first login merge" when cloud auto-sync is enabled (opt-in).
       if (!settings?.autoCloudSync) return;
       const uid = cloud.user.uid;
+      // Prevent cross-account leaks: wait until account switching cleanup is completed for this uid.
+      if (accountReadyUid !== uid) return;
       const key = `cloud.initialSync.done.${uid}`;
       const done = await storage.get(key, false);
       if (done) return;
@@ -1481,6 +1663,7 @@ export default function Root() {
       const localHasAny =
         (Array.isArray(local?.collection) && local.collection.length > 0) ||
         (Array.isArray(local?.figures) && local.figures.length > 0) ||
+        (Array.isArray(local?.manga) && local.manga.length > 0) ||
         (Array.isArray(local?.modelCars) && local.modelCars.length > 0) ||
         (Array.isArray(local?.wishlist) && local.wishlist.length > 0);
 
@@ -1490,6 +1673,7 @@ export default function Root() {
       const remoteHasAny =
         (Array.isArray(remote?.collection) && remote.collection.length > 0) ||
         (Array.isArray(remote?.figures) && remote.figures.length > 0) ||
+        (Array.isArray(remote?.manga) && remote.manga.length > 0) ||
         (Array.isArray(remote?.modelCars) && remote.modelCars.length > 0) ||
         (Array.isArray(remote?.wishlist) && remote.wishlist.length > 0);
 
@@ -1525,6 +1709,7 @@ export default function Root() {
       cancelled = true;
     };
   }, [
+    accountReadyUid,
     applyCloudPayload,
     clearLocalDirty,
     cloud,
@@ -2958,50 +3143,49 @@ export default function Root() {
 
   // load
   useEffect(() => {
+    let cancelled = false;
+
     (async () => {
-      // Koleksiyon türü yükle
-      const savedLang = await storage.get('ui.lang', null);
-      if (savedLang && String(savedLang).length > 0 && i18n.language !== savedLang) {
-        await i18n.changeLanguage(savedLang);
+      try {
+        // Koleksiyon türü yükle
+        const savedLang = await storage.get('ui.lang', null);
+        if (savedLang && String(savedLang).length > 0 && i18n.language !== savedLang) {
+          await i18n.changeLanguage(savedLang);
+        }
+
+        const savedType = await storage.get('collection.type', null);
+        if (!initialRouteSetRef.current) {
+          setCollectionType((prev) => prev ?? savedType);
+        }
+
+        // ? Comics, Figures, ModelCars artık store'larda hydrate ediliyor - burada yüklemeye gerek yok
+
+        // Wishlist, FX, displayCcy store hydration ile yönetiliyor
+
+        // Ayarlar
+        const st = await storage.get('settings', { pinHash: null });
+        const normalizedSettings = { ...(st || {}) };
+        setSettings((prev) => ({ ...prev, ...normalizedSettings }));
+
+        // Model arabalar haber & Haber ayarları - newsSlice'a yükle
+
+        // ? FIX: Eğer storage'da function varsa (hata durumu), true kullan
+
+        // Kilit ekranı kontrolü
+        if (st.pinHash) {
+          setLocked(true);
+          setView('lock');
+        }
+      } catch (e) {
+        __DEV__ && console.log('[boot] load failed', e?.message || e);
+      } finally {
+        if (!cancelled) setHydrated(true);
       }
-
-      const savedType = await storage.get('collection.type', null);
-      if (!initialRouteSetRef.current) {
-        setCollectionType((prev) => prev ?? savedType);
-      }
-
-      // ? Comics, Figures, ModelCars artık store'larda hydrate ediliyor - burada yüklemeye gerek yok
-
-      // Wishlist, FX, displayCcy store hydration ile yönetiliyor
-
-      // Ayarlar
-      const st = await storage.get('settings', { pinHash: null });
-      const normalizedSettings = { ...(st || {}) };
-      setSettings((prev) => ({ ...prev, ...normalizedSettings }));
-
-      // Model arabalar haber & Haber ayarları - newsSlice'a yükle
-
-      // ? FIX: Eğer storage'da function varsa (hata durumu), true kullan
-
-      // Kilit ekranı kontrolü
-      if (st.pinHash) {
-        setLocked(true);
-        setView('lock');
-      } else if (savedType && !initialRouteSetRef.current) {
-        setView(
-          savedType === 'comics'
-            ? 'library'
-            : savedType === 'manga'
-              ? 'manga_home'
-              : savedType === 'modelcars'
-                ? 'modelcars_home'
-                : 'figures_home'
-        );
-      }
-
-      // Hydrated
-      setHydrated(true);
     })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Auto Cloud sync (Firestore) - primary multi-device sync
@@ -3048,6 +3232,80 @@ export default function Root() {
     cloudStatusState?.lastSyncAt,
     cloudSyncNow,
     localDirtyAt,
+  ]);
+
+  // Auto pull (Firestore): keep this device updated when another device changes the cloud state.
+  useEffect(() => {
+    if (!settings?.autoCloudSync || !cloudConnected) return;
+    if (!cloud?.pullAllIfNewerThan) return;
+    let cancelled = false;
+
+    const minGapMs = 60 * 1000; // throttle reads
+    const run = async (reason) => {
+      if (cancelled) return;
+      if (isOffline) return;
+
+      const uid = cloud?.user?.uid || null;
+      if (!uid) return;
+      // Prevent cross-account leaks: ensure switching cleanup is finished.
+      if (accountReadyUid !== uid) return;
+
+      try {
+        const last = Number((await storage.get('cloud.auto.pull.lastAt', 0)) || 0);
+        if (Date.now() - last < minGapMs) return;
+
+        const lastKnownRemoteUpdatedAt = Number(cloudStatusState?.remoteUpdatedAt || 0);
+        const maybe = await cloud.pullAllIfNewerThan(lastKnownRemoteUpdatedAt, { silent: true });
+        if (cancelled) return;
+        await storage.set('cloud.auto.pull.lastAt', Date.now());
+
+        if (!maybe || maybe?.unchanged) return;
+
+        const ok = await applyCloudPayload(maybe, { silent: true });
+        if (!ok) return;
+
+        try {
+          const remoteUpdatedAt =
+            Number(maybe?.remoteMetaUpdatedAt || 0) ||
+            (await cloud?.getRemoteMetaUpdatedAt?.({ force: true })) ||
+            Date.now();
+          await updateCloudStatus?.({
+            lastSyncAt: Date.now(),
+            lastDirection: 'pull',
+            remoteUpdatedAt,
+            hasConflict: false,
+            lastError: null,
+          });
+        } catch {}
+
+        __DEV__ && console.log('[cloud] auto pull ok', reason);
+      } catch (e) {
+        __DEV__ && console.log('[cloud] auto pull failed', reason, e?.message || e);
+      }
+    };
+
+    run('startup');
+    const id = setInterval(() => run('interval'), 10 * 60 * 1000);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') run('active');
+    });
+
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+      try {
+        sub?.remove?.();
+      } catch {}
+    };
+  }, [
+    accountReadyUid,
+    applyCloudPayload,
+    cloud,
+    cloudConnected,
+    cloudStatusState?.remoteUpdatedAt,
+    isOffline,
+    settings?.autoCloudSync,
+    updateCloudStatus,
   ]);
 
   // ? Store'lar kendi persistence'larını hallediyor - bu useEffect'ler artık gereksiz
@@ -4705,13 +4963,11 @@ export default function Root() {
               if (!ok) return false;
               const newSettings = { ...settings, autoCloudSync: true };
               setSettings(newSettings);
-              await storage.set('settings', newSettings);
-              await storage.set('onboarding.done', true);
-              await cloudSyncNow({ silent: true });
               initialRouteSetRef.current = true;
               setRequireCollectionSelect(true);
-              const startView = 'chooseType';
-              setView(startView);
+              setView('chooseType');
+              await storage.set('settings', newSettings);
+              await storage.set('onboarding.done', true);
               return true;
             } catch (e) {
               alertImportant(t('cloud.authError.title'), String(e?.message || e));
@@ -4724,13 +4980,11 @@ export default function Root() {
               if (!ok) return false;
               const newSettings = { ...settings, autoCloudSync: true };
               setSettings(newSettings);
-              await storage.set('settings', newSettings);
-              await storage.set('onboarding.done', true);
-              await cloudSyncNow({ silent: true });
               initialRouteSetRef.current = true;
               setRequireCollectionSelect(true);
-              const startView = 'chooseType';
-              setView(startView);
+              setView('chooseType');
+              await storage.set('settings', newSettings);
+              await storage.set('onboarding.done', true);
               return true;
             } catch (e) {
               alertImportant(t('cloud.authError.title'), String(e?.message || e));
@@ -4742,13 +4996,11 @@ export default function Root() {
             if (!ok) return false;
             const newSettings = { ...settings, autoCloudSync: true };
             setSettings(newSettings);
-            await storage.set('settings', newSettings);
-            await storage.set('onboarding.done', true);
-            await cloudSyncNow({ silent: true });
             initialRouteSetRef.current = true;
             setRequireCollectionSelect(true);
-            const startView = 'chooseType';
-            setView(startView);
+            setView('chooseType');
+            await storage.set('settings', newSettings);
+            await storage.set('onboarding.done', true);
             return true;
           }}
           onSignUpEmail={async ({ email, password, fullName }) => {
@@ -4762,13 +5014,11 @@ export default function Root() {
             }
             const newSettings = { ...settings, autoCloudSync: true };
             setSettings(newSettings);
-            await storage.set('settings', newSettings);
-            await storage.set('onboarding.done', true);
-            await cloudSyncNow({ silent: true });
             initialRouteSetRef.current = true;
             setRequireCollectionSelect(true);
-            const startView = 'chooseType';
-            setView(startView);
+            setView('chooseType');
+            await storage.set('settings', newSettings);
+            await storage.set('onboarding.done', true);
             return true;
           }}
           onResetPassword={({ email }) => cloud?.resetPassword?.({ email })}
@@ -4789,13 +5039,11 @@ export default function Root() {
             if (!ok) return;
             const newSettings = { ...settings, autoCloudSync: true };
             setSettings(newSettings);
-            await storage.set('settings', newSettings);
-            await storage.set('onboarding.done', true);
-            await cloudSyncNow({ silent: true });
             initialRouteSetRef.current = true;
             setRequireCollectionSelect(true);
-            const startView = 'chooseType';
-            setView(startView);
+            setView('chooseType');
+            await storage.set('settings', newSettings);
+            await storage.set('onboarding.done', true);
           } catch (e) {
             alertImportant(t('cloud.authError.title'), String(e?.message || e));
           }
@@ -4805,13 +5053,11 @@ export default function Root() {
           if (!ok) return false;
           const newSettings = { ...settings, autoCloudSync: true };
           setSettings(newSettings);
-          await storage.set('settings', newSettings);
-          await storage.set('onboarding.done', true);
-          await cloudSyncNow({ silent: true });
           initialRouteSetRef.current = true;
           setRequireCollectionSelect(true);
-          const startView = 'chooseType';
-          setView(startView);
+          setView('chooseType');
+          await storage.set('settings', newSettings);
+          await storage.set('onboarding.done', true);
           return true;
         }}
         onSignUpEmail={async ({ email, password, fullName }) => {
@@ -4825,13 +5071,11 @@ export default function Root() {
           }
           const newSettings = { ...settings, autoCloudSync: true };
           setSettings(newSettings);
-          await storage.set('settings', newSettings);
-          await storage.set('onboarding.done', true);
-          await cloudSyncNow({ silent: true });
           initialRouteSetRef.current = true;
           setRequireCollectionSelect(true);
-          const startView = 'chooseType';
-          setView(startView);
+          setView('chooseType');
+          await storage.set('settings', newSettings);
+          await storage.set('onboarding.done', true);
           return true;
         }}
         onResetPassword={({ email }) => cloud?.resetPassword?.({ email })}
