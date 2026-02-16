@@ -1,4 +1,5 @@
 ﻿/* eslint-disable no-unused-vars */
+import React from 'react';
 import Feather from '@expo/vector-icons/Feather';
 import {
   Image,
@@ -15,13 +16,73 @@ import { useTranslation } from 'react-i18next';
 
 export default function RecommendationModal({ visible, suggestions, onClose, title, sponsored }) {
   const { t } = useTranslation();
-  if (!suggestions || suggestions.length === 0) return null;
+  const [enrichedSuggestions, setEnrichedSuggestions] = React.useState(suggestions || []);
+  const hasSuggestions = Array.isArray(suggestions) && suggestions.length > 0;
+
+  React.useEffect(() => {
+    let active = true;
+    const baseList = Array.isArray(suggestions) ? suggestions : [];
+    if (!baseList.length) {
+      setEnrichedSuggestions([]);
+      return () => {};
+    }
+    const fetchGoogleCover = async (titleText) => {
+      try {
+        if (!titleText) return null;
+        const res = await fetch(
+          `https://www.googleapis.com/books/v1/volumes?q=intitle:${encodeURIComponent(
+            titleText
+          )}&maxResults=1`
+        );
+        if (!res.ok) return null;
+        const json = await res.json();
+        return json?.items?.[0]?.volumeInfo?.imageLinks?.thumbnail || null;
+      } catch {
+        return null;
+      }
+    };
+    const fetchOpenLibraryCover = async (titleText) => {
+      try {
+        if (!titleText) return null;
+        const res = await fetch(
+          `https://openlibrary.org/search.json?title=${encodeURIComponent(titleText)}&limit=1`
+        );
+        if (!res.ok) return null;
+        const json = await res.json();
+        const coverId = json?.docs?.[0]?.cover_i;
+        return coverId ? `https://covers.openlibrary.org/b/id/${coverId}-M.jpg` : null;
+      } catch {
+        return null;
+      }
+    };
+    (async () => {
+      const enriched = await Promise.all(
+        baseList.map(async (item) => {
+          const image = item?.image || item?.cover || item?.thumbnail || item?.thumb;
+          if (image) return item;
+          const rawTitle = item?.title || item?.name || '';
+          if (!rawTitle) return item;
+          const googleCover = await fetchGoogleCover(rawTitle);
+          if (googleCover) return { ...item, image: googleCover };
+          const olCover = await fetchOpenLibraryCover(rawTitle);
+          return olCover ? { ...item, image: olCover } : item;
+        })
+      );
+      if (!active) return;
+      setEnrichedSuggestions(enriched);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [suggestions]);
+
+  if (!hasSuggestions) return null;
 
   const isFigure = suggestions[0]?.type === 'figure';
   const headerTitle =
     title ||
     (isFigure ? t('recommendationModal.title.figure') : t('recommendationModal.title.reading'));
-  const suggestionList = Array.isArray(suggestions) ? suggestions.slice(0, 2) : [];
+  const suggestionList = Array.isArray(enrichedSuggestions) ? enrichedSuggestions.slice(0, 2) : [];
   const sponsoredImage = sponsored?.image;
   const sponsoredSource =
     typeof sponsoredImage === 'string' ? { uri: sponsoredImage } : sponsoredImage || null;

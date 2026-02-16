@@ -91,7 +91,7 @@ export default function MusicSuggestionCard({ comic, theme }) {
           borderWidth: 1,
           borderColor: theme.line,
           padding: 12,
-          marginTop: 16,
+          marginBottom: 16,
           alignItems: 'center',
         }}
       >
@@ -110,7 +110,7 @@ export default function MusicSuggestionCard({ comic, theme }) {
           borderWidth: 1,
           borderColor: theme.line,
           padding: 12,
-          marginTop: 16,
+          marginBottom: 16,
         }}
       >
         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 16 }}>
@@ -129,7 +129,7 @@ export default function MusicSuggestionCard({ comic, theme }) {
         borderWidth: 1,
         borderColor: theme.line,
         padding: 12,
-        marginTop: 16,
+        marginBottom: 16,
       }}
     >
       <Pressable

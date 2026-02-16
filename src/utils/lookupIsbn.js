@@ -120,6 +120,33 @@ async function fetchOpenLibrary(clean) {
   }
 }
 
+async function fetchOpenLibrarySearch(clean) {
+  try {
+    const res = await fetch(
+      `https://openlibrary.org/search.json?isbn=${encodeURIComponent(clean)}&limit=1`
+    );
+    if (!res.ok) return null;
+    const json = await res.json();
+    const doc = Array.isArray(json?.docs) ? json.docs[0] : null;
+    if (!doc) return null;
+    const coverId = doc?.cover_i;
+    const image = coverId ? `https://covers.openlibrary.org/b/id/${coverId}-L.jpg` : null;
+    const authors = Array.isArray(doc?.author_name) ? doc.author_name.join(', ') : '';
+    return {
+      isbn: clean,
+      title: doc?.title || '',
+      author: authors,
+      year: pickYear(doc?.first_publish_year || doc?.publish_year?.[0]),
+      image: normalizeImageUrl(image),
+      info: '',
+      tags: [],
+      publisher: Array.isArray(doc?.publisher) ? doc.publisher[0] || '' : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
 function mergeMissing(base, extra) {
   if (!extra) return base;
   return {
@@ -180,10 +207,11 @@ export async function lookupIsbn(isbn) {
           if (needsFallback) {
             const olData = await fetchOpenLibrary(candidate);
             const olBooksData = await fetchOpenLibraryBooksApi(candidate);
+            const olSearchData = await fetchOpenLibrarySearch(candidate);
             return {
               ok: true,
-              source: olData || olBooksData ? 'google+openlibrary' : 'google',
-              data: mergeMissing(mergeMissing(googleData, olData), olBooksData),
+              source: olData || olBooksData || olSearchData ? 'google+openlibrary' : 'google',
+              data: mergeMissing(mergeMissing(mergeMissing(googleData, olData), olBooksData), olSearchData),
             };
           }
 
@@ -202,11 +230,12 @@ export async function lookupIsbn(isbn) {
     for (const candidate of candidates) {
       const olData = await fetchOpenLibrary(candidate);
       const olBooksData = await fetchOpenLibraryBooksApi(candidate);
-      if (olData || olBooksData) {
+      const olSearchData = await fetchOpenLibrarySearch(candidate);
+      if (olData || olBooksData || olSearchData) {
         return {
           ok: true,
           source: 'openlibrary',
-          data: mergeMissing(olData || { isbn: candidate }, olBooksData),
+          data: mergeMissing(mergeMissing(olData || { isbn: candidate }, olBooksData), olSearchData),
         };
       }
     }

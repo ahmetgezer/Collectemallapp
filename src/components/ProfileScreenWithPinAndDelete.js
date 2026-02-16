@@ -73,6 +73,8 @@ export default function ProfileScreenWithPinAndDelete(props) {
       const msg = String(e?.message || e);
       if (msg.includes('requires-recent-login')) {
         alertImportant(t('account.delete.failed.title'), t('account.delete.failed.reauth'));
+        setDeleteModalOpen(false);
+        props.onSignOut?.();
       } else {
         alertImportant(t('account.delete.failed.title'), msg);
       }

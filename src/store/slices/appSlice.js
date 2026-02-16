@@ -239,6 +239,7 @@ export const useAppStore = create((set, get) => ({
     showComicRecommendations: true,
     showFigureRecommendations: true,
     showModelCarRecommendations: true,
+    showMangaRecommendations: true,
     leaderboardOptIn: false,
     pinHash: null,
     pinSalt: null,
@@ -606,7 +607,8 @@ export const useAppStore = create((set, get) => ({
     const comicsCount = Math.max(0, Number(s.comicsCount || 0));
     const figuresCount = Math.max(0, Number(s.figuresCount || 0));
     const modelCarsCount = Math.max(0, Number(s.modelCarsCount || 0));
-    const totalCount = comicsCount + figuresCount + modelCarsCount;
+    const mangaCount = Math.max(0, Number(s.mangaCount || 0));
+    const totalCount = comicsCount + figuresCount + modelCarsCount + mangaCount;
     const favoritesCount = Math.max(0, Number(s.favoritesCount || 0));
     const profileComplete = s.profileComplete === true;
 
@@ -615,6 +617,7 @@ export const useAppStore = create((set, get) => ({
     if (comicsCount >= 1) wants.push('first_item_comics');
     if (figuresCount >= 1) wants.push('first_item_figures');
     if (modelCarsCount >= 1) wants.push('first_item_modelcars');
+    if (mangaCount >= 1) wants.push('first_item_manga');
     if (totalCount >= 10) wants.push('collector_10');
     if (totalCount >= 50) wants.push('collector_50');
     if (totalCount >= 100) wants.push('collector_100');
@@ -863,6 +866,7 @@ export const useAppStore = create((set, get) => ({
       showComicRecommendations: true,
       showFigureRecommendations: true,
       showModelCarRecommendations: true,
+      showMangaRecommendations: true,
       leaderboardOptIn: false,
       pinHash: null,
       pinSalt: null,

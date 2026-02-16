@@ -146,7 +146,6 @@ export default function FigureNews({ theme }) {
                 <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.line }]} />
               )}
               <View
-                pointerEvents="none"
                 style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(8, 8, 20, 0.45)' }]}
               />
               <View style={styles.newsTextWrap}>

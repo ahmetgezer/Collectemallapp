@@ -36,6 +36,7 @@ const COMIC_FIELDS = {
   purchaseTRY: { labelKey: 'details.fields.purchaseTry' },
   saleUSD: { labelKey: 'details.fields.saleUsd', ...COMMON_RULES.saleUSD },
   saleTRY: { labelKey: 'details.fields.saleTry' },
+  purchaseType: { labelKey: 'comicForm.fields.purchaseType' },
 };
 
 const FIGURE_FIELDS = {
@@ -133,7 +134,15 @@ export const DETAIL_SECTIONS = {
     {
       id: 'prices',
       titleKey: 'details.sections.prices',
-      fields: ['priceUSD', 'valueTRY', 'purchaseUSD', 'purchaseTRY', 'saleUSD', 'saleTRY'],
+      fields: [
+        'priceUSD',
+        'valueTRY',
+        'purchaseType',
+        'purchaseUSD',
+        'purchaseTRY',
+        'saleUSD',
+        'saleTRY',
+      ],
     },
     {
       id: 'readingRating',
@@ -257,6 +266,7 @@ export const DATA_DICTIONARY = {
       'locationFolder',
       'priceUSD',
       'valueTRY',
+      'purchaseType',
       'purchaseUSD',
       'purchaseTRY',
       'saleUSD',

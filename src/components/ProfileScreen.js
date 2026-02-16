@@ -379,12 +379,14 @@ export default function ProfileScreen({
   const recoEnabledCount = React.useMemo(() => {
     let n = 0;
     if (settings?.showRecommendations) n += 1;
+    if (settings?.showMangaRecommendations) n += 1;
     if (settings?.showFigureRecommendations) n += 1;
     if (settings?.showModelCarRecommendations) n += 1;
     return n;
   }, [
     settings?.showFigureRecommendations,
     settings?.showModelCarRecommendations,
+    settings?.showMangaRecommendations,
     settings?.showRecommendations,
   ]);
 
@@ -766,7 +768,7 @@ export default function ProfileScreen({
           <ExpandRow
             icon="zap"
             label={t('ai.reco.title', 'Öneriler')}
-            subtitle={`${recoEnabledCount}/3`}
+            subtitle={`${recoEnabledCount}/4`}
             open={settingsOpen === 'reco'}
             onPress={() => setSettingsOpen(settingsOpen === 'reco' ? null : 'reco')}
             theme={theme}
@@ -783,6 +785,18 @@ export default function ProfileScreen({
                   setSettings?.((prev) => ({
                     ...prev,
                     showRecommendations: !prev?.showRecommendations,
+                  }))
+                }
+                theme={theme}
+              />
+              <SwitchRow
+                icon="book"
+                label={t('ai.reco.manga')}
+                value={!!settings?.showMangaRecommendations}
+                onValueChange={() =>
+                  setSettings?.((prev) => ({
+                    ...prev,
+                    showMangaRecommendations: !prev?.showMangaRecommendations,
                   }))
                 }
                 theme={theme}

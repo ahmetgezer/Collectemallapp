@@ -501,7 +501,7 @@ export default function ModelCarDetails({
               backgroundColor: theme.card,
               borderRadius: 12,
               padding: 12,
-              marginTop: 16,
+              marginBottom: 16,
               borderWidth: 1,
               borderColor: theme.line,
             }}
@@ -959,7 +959,7 @@ export default function ModelCarDetails({
             backgroundColor: theme.card,
             borderRadius: 12,
             padding: 12,
-            marginTop: 16,
+            marginBottom: 16,
             borderWidth: 1,
             borderColor: theme.line,
           }}

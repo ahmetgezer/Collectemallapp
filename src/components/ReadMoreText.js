@@ -15,6 +15,33 @@ export default function ReadMoreText({
   const { t } = useTranslation();
   const [uncontrolledExpanded, setUncontrolledExpanded] = React.useState(false);
   const expanded = controlledExpanded ?? uncontrolledExpanded;
+  const displayText = React.useMemo(() => {
+    const raw = String(text || '').trim();
+    if (!raw) return '';
+    if (raw.includes('\n')) return raw;
+    if (raw.length < 200) return raw;
+    const sentences = raw.match(/[^.!?]+[.!?]+|[^.!?]+$/g);
+    if (!sentences || sentences.length < 2) return raw;
+    const paragraphs = [];
+    let current = '';
+    let count = 0;
+    sentences.forEach((sentence) => {
+      const clean = String(sentence).trim();
+      if (!clean) return;
+      const next = current ? `${current} ${clean}` : clean;
+      const nextCount = count + 1;
+      if ((next.length >= 220 || nextCount >= 2) && current) {
+        paragraphs.push(current.trim());
+        current = clean;
+        count = 1;
+        return;
+      }
+      current = next;
+      count = nextCount;
+    });
+    if (current) paragraphs.push(current.trim());
+    return paragraphs.length > 1 ? paragraphs.join('\n\n') : raw;
+  }, [text]);
   const setExpanded = React.useCallback(
     (next) => {
       if (typeof onExpandedChange === 'function') onExpandedChange(next);
@@ -36,7 +63,7 @@ export default function ReadMoreText({
         return;
       }
 
-      const fullNoWhitespace = String(text).replace(/\s+/g, '');
+      const fullNoWhitespace = String(displayText).replace(/\s+/g, '');
       const renderedNoWhitespace = lines
         .map((line) => line.text)
         .join('')
@@ -45,7 +72,7 @@ export default function ReadMoreText({
       const nextIsTruncated = renderedNoWhitespace.length < fullNoWhitespace.length;
       setIsTruncated((prev) => (prev === nextIsTruncated ? prev : nextIsTruncated));
     },
-    [expanded, numberOfLines, text]
+    [expanded, numberOfLines, displayText]
   );
 
   const hasMore = isTruncated;
@@ -56,7 +83,7 @@ export default function ReadMoreText({
 
   const linkColor = theme?.primary || '#2563eb';
 
-  if (!text) return null;
+  if (!displayText) return null;
 
   return (
     <View style={[{ position: 'relative' }, containerStyle]}>
@@ -65,7 +92,7 @@ export default function ReadMoreText({
         numberOfLines={expanded ? undefined : numberOfLines}
         onTextLayout={onVisibleTextLayout}
       >
-        {text}
+        {displayText}
       </Text>
 
       {hasMore ? (

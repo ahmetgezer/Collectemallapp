@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getLibraryAds, getRecommendationAdOnce } from '../services/newsAds';
+import { getLibraryAds, getRecommendationAds } from '../services/newsAds';
 
 export function useSponsoredAds({
   showRecommendations,
@@ -8,17 +8,17 @@ export function useSponsoredAds({
   viewModeComics,
   viewModeFigures,
   viewModeModelCars,
+  viewModeManga,
 }) {
   const [sponsoredRecommendation, setSponsoredRecommendation] = useState(null);
-  const sponsoredRecommendationShownRef = useRef(false);
-
   useEffect(() => {
     let active = true;
-    if (!showRecommendations || sponsoredRecommendationShownRef.current) return () => {};
+    if (!showRecommendations) return () => {};
 
     (async () => {
       try {
-        const ad = await getRecommendationAdOnce();
+        const ads = await getRecommendationAds(collectionType);
+        const ad = Array.isArray(ads) ? ads[0] : null;
         if (!active) return;
         if (ad) setSponsoredRecommendation(ad);
       } catch {
@@ -29,10 +29,9 @@ export function useSponsoredAds({
     return () => {
       active = false;
     };
-  }, [showRecommendations]);
+  }, [showRecommendations, collectionType]);
 
   const dismissSponsoredRecommendation = useCallback(() => {
-    sponsoredRecommendationShownRef.current = true;
     setSponsoredRecommendation(null);
   }, []);
 
@@ -42,10 +41,16 @@ export function useSponsoredAds({
     view === 'figures_home' && collectionType === 'figures' && viewModeFigures === 'list';
   const showLibraryAdModelCars =
     view === 'modelcars_home' && collectionType === 'modelcars' && viewModeModelCars === 'list';
+  const showLibraryAdManga =
+    view === 'manga_home' && collectionType === 'manga' && viewModeManga === 'list';
 
   const showLibraryAdAny = useMemo(
-    () => showLibraryAdComics || showLibraryAdFigures || showLibraryAdModelCars,
-    [showLibraryAdComics, showLibraryAdFigures, showLibraryAdModelCars]
+    () =>
+      showLibraryAdComics ||
+      showLibraryAdFigures ||
+      showLibraryAdModelCars ||
+      showLibraryAdManga,
+    [showLibraryAdComics, showLibraryAdFigures, showLibraryAdModelCars, showLibraryAdManga]
   );
 
   const [libraryAd, setLibraryAd] = useState(null);
@@ -54,7 +59,7 @@ export function useSponsoredAds({
     if (!showLibraryAdAny) return () => {};
     (async () => {
       try {
-        const ads = await getLibraryAds();
+        const ads = await getLibraryAds(collectionType);
         const ad = Array.isArray(ads) ? ads[0] : null;
         if (!active) return;
         setLibraryAd(ad);
@@ -72,6 +77,7 @@ export function useSponsoredAds({
     showLibraryAdComics,
     showLibraryAdFigures,
     showLibraryAdModelCars,
+    showLibraryAdManga,
   };
 }
 

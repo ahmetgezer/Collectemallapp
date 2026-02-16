@@ -101,6 +101,100 @@ Yanıt formatı (SADECE JSON):
   }
 }
 
+// === MANGA ONERILERI ===
+export async function getAIMangaSuggestions(manga) {
+  try {
+    if (!GROQ_API_KEY) {
+      console.log('Groq API anahtari eksik!');
+      return [];
+    }
+
+    const prompt = `
+You are a manga collection expert. Provide 3 similar manga recommendations.
+
+Added manga:
+- Title: "${manga.title || 'Unknown'}"
+- Author: "${manga.author || manga.mangaka || 'Unknown'}"
+- Series: "${manga.seriesName || manga.series || 'Unknown'}"
+- Publisher: "${manga.publisher || 'Unknown'}"
+- Genre: "${manga.genre || manga.category || 'Unknown'}"
+- Demographic: "${manga.demographic || 'Unknown'}"
+- Volume: "${manga.volume || manga.issueNumber || 'Unknown'}"
+- Year: "${manga.year || 'Unknown'}"
+
+Recommendation criteria:
+1. Same author or series
+2. Similar genre/demographic
+3. Popular alternatives in the same theme
+
+Response format (JSON ONLY):
+[
+  {
+    "title": "Recommendation Title",
+    "author": "Author/Publisher",
+    "reason": "Short reason"
+  }
+]
+
+IMPORTANT: Respond with JSON only.
+`;
+
+    console.log('Groq AI istegi gonderiliyor (Manga)...');
+
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${GROQ_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [
+          {
+            role: 'system',
+            content:
+              'You are a manga collection expert. Provide similar manga recommendations.',
+          },
+          {
+            role: 'user',
+            content: prompt,
+          },
+        ],
+        temperature: 0.7,
+        max_tokens: 600,
+      }),
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+
+      if (res.status === 429) {
+        console.log('Groq rate limit! Biraz bekleyin.');
+        return { error: 'rate_limit' };
+      }
+
+      console.log('Groq API hatasi (Manga):', res.status, errorData);
+      return [];
+    }
+
+    const json = await res.json();
+    const text = json.choices?.[0]?.message?.content?.trim();
+
+    if (!text) {
+      console.log('Groq yaniti bos (Manga)');
+      return [];
+    }
+
+    console.log('Groq yaniti (Manga):', text);
+
+    const parsed = safeParseJsonFromLLM(text);
+    return Array.isArray(parsed) ? parsed.slice(0, 3) : [];
+  } catch (err) {
+    console.warn('getAIMangaSuggestions error:', err);
+    return [];
+  }
+}
+
 // === FIGUR ONERILERI ===
 export async function getAIFigureSuggestions(figure) {
   try {

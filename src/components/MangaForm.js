@@ -19,8 +19,12 @@ import Cover from './Cover';
 import CustomButton from './CustomButton';
 import SelectInput, { dismissAllSelectInputs } from './SelectInput';
 
-export default function MangaForm({ initial, onSave, onCancel, theme }) {
-  const { t } = useTranslation();
+export default function MangaForm({ initial, onSave, onCancel, theme, usdRate }) {
+  const { t, i18n } = useTranslation();
+  const isEn = i18n.language?.startsWith('en');
+  const PURCHASE_TYPES_TR = ['Ma\u011faza', 'Online', '\u0130kinci El', 'Takas'];
+  const PURCHASE_TYPES_EN = ['Store', 'Online', 'Second-hand', 'Trade'];
+  const PURCHASE_TYPES = isEn ? PURCHASE_TYPES_EN : PURCHASE_TYPES_TR;
 
   const empty = {
     id: '',
@@ -42,6 +46,9 @@ export default function MangaForm({ initial, onSave, onCancel, theme }) {
     purchaseTRY: '',
     saleUSD: '',
     saleTRY: '',
+    purchaseType: '',
+    readStatus: '',
+    info: '',
     notes: '',
     image: '',
     createdAt: null,
@@ -53,6 +60,19 @@ export default function MangaForm({ initial, onSave, onCancel, theme }) {
   const [scannerVisible, setScannerVisible] = useState(false);
 
   const patch = (k, v) => setForm((p) => ({ ...p, [k]: v }));
+
+  // USD -> TRY otomatik hesap
+  useEffect(() => {
+    if (form.priceUSD && usdRate) {
+      patch('valueTRY', (parseFloat(form.priceUSD || '0') * usdRate).toFixed(2));
+    }
+    if (form.purchaseUSD && usdRate) {
+      patch('purchaseTRY', (parseFloat(form.purchaseUSD || '0') * usdRate).toFixed(2));
+    }
+    if (form.saleUSD && usdRate) {
+      patch('saleTRY', (parseFloat(form.saleUSD || '0') * usdRate).toFixed(2));
+    }
+  }, [form.priceUSD, form.purchaseUSD, form.saleUSD, usdRate]);
 
   const demographicOptions = useMemo(
     () => [
@@ -82,6 +102,15 @@ export default function MangaForm({ initial, onSave, onCancel, theme }) {
       { value: 'Omnibus', label: t('mangaForm.edition.omnibus') },
       { value: 'Box Set', label: t('mangaForm.edition.boxSet') },
       { value: 'Digital', label: t('mangaForm.edition.digital') },
+    ],
+    [t]
+  );
+
+  const readStatusOptions = useMemo(
+    () => [
+      { value: 'Okundu', label: t('readStatus.read') },
+      { value: 'Okunmadı', label: t('readStatus.unread') },
+      { value: 'Okunuyor', label: t('readStatus.reading') },
     ],
     [t]
   );
@@ -163,7 +192,7 @@ export default function MangaForm({ initial, onSave, onCancel, theme }) {
           publisher: f.publisher || d.publisher || '',
           year: f.year || d.year || '',
           image: f.image || d.image || d.coverUrl || '',
-          notes: f.notes || d.info || d.description || '',
+          info: f.info || d.info || d.description || '',
         }));
       } catch (e) {
         alertImportant(t('common.error'), String(e?.message || e));
@@ -210,7 +239,9 @@ export default function MangaForm({ initial, onSave, onCancel, theme }) {
       demographic: String(form.demographic || '').trim(),
       seriesStatus: String(form.seriesStatus || '').trim(),
       edition: String(form.edition || '').trim(),
+      readStatus: String(form.readStatus || '').trim(),
       translator: String(form.translator || '').trim(),
+      info: String(form.info || '').trim(),
       notes: String(form.notes || '').trim(),
       image: String(form.image || '').trim(),
       collectionType: 'manga',
@@ -414,6 +445,15 @@ export default function MangaForm({ initial, onSave, onCancel, theme }) {
             theme={theme}
           />
 
+          <SelectInput
+            label={t('mangaForm.fields.readStatus')}
+            value={form.readStatus}
+            onChange={(v) => patch('readStatus', v)}
+            options={readStatusOptions}
+            placeholder={t('common.select')}
+            theme={theme}
+          />
+
           <Text style={[styles.label, { color: theme.sub }]}>
             {t('mangaForm.fields.publisherJP')}
           </Text>
@@ -472,6 +512,14 @@ export default function MangaForm({ initial, onSave, onCancel, theme }) {
           <Text style={[styles.sectionTitle, { color: theme.text, marginTop: 8 }]}>
             {t('mangaForm.sections.priceValue')}
           </Text>
+          <SelectInput
+            label={t('mangaForm.fields.purchaseType')}
+            value={form.purchaseType}
+            onChange={(v) => patch('purchaseType', v)}
+            options={PURCHASE_TYPES}
+            placeholder={t('common.select')}
+            theme={theme}
+          />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}>
               <TextInput
@@ -586,6 +634,26 @@ export default function MangaForm({ initial, onSave, onCancel, theme }) {
               />
             </View>
           </View>
+
+          <Text style={[styles.label, { color: theme.sub }]}>
+            {t('mangaForm.fields.description')}
+          </Text>
+          <TextInput
+            value={form.info}
+            onChangeText={(v) => patch('info', v)}
+            placeholder={t('mangaForm.placeholders.description')}
+            placeholderTextColor={theme.sub}
+            multiline
+            style={[
+              styles.textarea,
+              {
+                color: theme.text,
+                backgroundColor: theme.card,
+                borderColor: theme.line,
+                marginBottom: 8,
+              },
+            ]}
+          />
 
           <Text style={[styles.label, { color: theme.sub }]}>{t('mangaForm.fields.notes')}</Text>
           <TextInput

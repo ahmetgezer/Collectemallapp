@@ -60,7 +60,7 @@ export default function GradingPanel({ theme, itemId }) {
   return (
     <View
       style={{
-        marginTop: 14,
+        marginBottom: 16,
         borderWidth: 1,
         borderColor: theme.line,
         backgroundColor: theme.card,

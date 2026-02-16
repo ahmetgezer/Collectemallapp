@@ -1,12 +1,14 @@
 import Feather from '@expo/vector-icons/Feather';
 import React from 'react';
-import { Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, Linking, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import Button from '../Button';
 import ConfirmModal from '../ConfirmModal';
 import { Field, Section } from '../FormComponents';
+import MusicSuggestionCard from '../MusicSuggestionCard';
 import ReadMoreText from '../ReadMoreText';
+import { getRecommendationAds } from '../../services/newsAds';
 import { initials, stringToColor } from '../../theme/colors';
 import { buildRatesMatrix, fmtMoney, valueInCurrency } from '../../utils/currency';
 
@@ -26,11 +28,14 @@ export default function MangaDetails({
   onOpenReminders,
 }) {
   const { t, i18n } = useTranslation();
+  const [showSimilar, setShowSimilar] = React.useState(false);
   const [confirmState, setConfirmState] = React.useState(null);
   const [reminderOpen, setReminderOpen] = React.useState(false);
   const [reminderDateAndroid, setReminderDateAndroid] = React.useState('');
   const [reminderHourAndroid, setReminderHourAndroid] = React.useState('20');
   const [reminderMinuteAndroid, setReminderMinuteAndroid] = React.useState('0');
+  const [sponsoredRecommendation, setSponsoredRecommendation] = React.useState(null);
+  const [similarList, setSimilarList] = React.useState(it?.similarSuggestions || []);
 
   const openConfirm = React.useCallback((opts) => {
     setConfirmState(opts || null);
@@ -55,6 +60,78 @@ export default function MangaDetails({
   if (!it) return null;
 
   const locale = i18n.language?.startsWith('tr') ? 'tr-TR' : 'en-US';
+
+  React.useEffect(() => {
+    let active = true;
+    if (!it?.similarSuggestions?.length) return () => {};
+    (async () => {
+      try {
+        const ads = await getRecommendationAds('manga');
+        const ad = Array.isArray(ads) ? ads[0] : null;
+        if (!active || !ad) return;
+        setSponsoredRecommendation(ad);
+      } catch {}
+    })();
+    return () => {
+      active = false;
+    };
+  }, [it?.similarSuggestions?.length]);
+
+  React.useEffect(() => {
+    let active = true;
+    const baseList = Array.isArray(it?.similarSuggestions) ? it.similarSuggestions : [];
+    if (!baseList.length) {
+      setSimilarList([]);
+      return () => {};
+    }
+    const fetchGoogleCover = async (title) => {
+      try {
+        if (!title) return null;
+        const res = await fetch(
+          `https://www.googleapis.com/books/v1/volumes?q=intitle:${encodeURIComponent(
+            title
+          )}&maxResults=1`
+        );
+        if (!res.ok) return null;
+        const json = await res.json();
+        return json?.items?.[0]?.volumeInfo?.imageLinks?.thumbnail || null;
+      } catch {
+        return null;
+      }
+    };
+    const fetchOpenLibraryCover = async (title) => {
+      try {
+        if (!title) return null;
+        const res = await fetch(
+          `https://openlibrary.org/search.json?title=${encodeURIComponent(title)}&limit=1`
+        );
+        if (!res.ok) return null;
+        const json = await res.json();
+        const coverId = json?.docs?.[0]?.cover_i;
+        return coverId ? `https://covers.openlibrary.org/b/id/${coverId}-M.jpg` : null;
+      } catch {
+        return null;
+      }
+    };
+    (async () => {
+      const enriched = await Promise.all(
+        baseList.map(async (item) => {
+          const image = item?.image || item?.cover || item?.thumbnail || item?.thumb;
+          if (image) return item;
+          const title = item?.title || item?.name || '';
+          const googleCover = await fetchGoogleCover(title);
+          if (googleCover) return { ...item, image: googleCover };
+          const olCover = await fetchOpenLibraryCover(title);
+          return olCover ? { ...item, image: olCover } : item;
+        })
+      );
+      if (!active) return;
+      setSimilarList(enriched);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [it?.id, it?.similarSuggestions]);
 
   const openReminderPicker = React.useCallback(() => {
     const d = new Date(Date.now() + 60 * 60 * 1000);
@@ -106,6 +183,8 @@ export default function MangaDetails({
   const seriesStatus = String(it.seriesStatus || '').trim();
   const edition = String(it.edition || '').trim();
   const translator = String(it.translator || '').trim();
+  const readStatus = String(it.readStatus || '').trim();
+  const purchaseType = String(it.purchaseType || '').trim();
   const description = String(it.info || it.description || it.notes || '').trim();
   const notes = String(it.notes || '').trim();
   const showNotes = !!notes && notes !== description;
@@ -130,12 +209,49 @@ export default function MangaDetails({
   const saleTRY = nClean(it.saleTRY);
 
   const showPrices =
+    !!purchaseType ||
     priceUSD != null ||
     valueTRY != null ||
     purchaseUSD != null ||
     purchaseTRY != null ||
     saleUSD != null ||
     saleTRY != null;
+
+  const sponsoredTitle =
+    sponsoredRecommendation?.title ||
+    (sponsoredRecommendation?.titleKey ? t(sponsoredRecommendation.titleKey) : '');
+  const sponsoredSubtitle =
+    sponsoredRecommendation?.subtitle ||
+    (sponsoredRecommendation?.subtitleKey ? t(sponsoredRecommendation.subtitleKey) : '');
+  const sponsoredLink =
+    sponsoredRecommendation?.link ||
+    (sponsoredRecommendation?.linkKey ? t(sponsoredRecommendation.linkKey) : '');
+  const sponsoredCta =
+    sponsoredRecommendation?.ctaText ||
+    (sponsoredRecommendation?.ctaTextKey
+      ? t(sponsoredRecommendation.ctaTextKey)
+      : t('recommendationModal.sponsoredCta'));
+
+  const getReadStatusLabel = React.useCallback(
+    (status) => {
+      const raw = String(status || '').toLowerCase();
+      if (raw.includes('okunmad')) return t('readStatus.unread');
+      if (raw.includes('okunuyor')) return t('readStatus.reading');
+      if (raw.includes('okundu')) return t('readStatus.read');
+      switch (status) {
+        case 'Okundu':
+        case 'Read':
+          return t('readStatus.read');
+        case 'Unread':
+          return t('readStatus.unread');
+        case 'Reading':
+          return t('readStatus.reading');
+        default:
+          return status;
+      }
+    },
+    [t]
+  );
 
   return (
     <>
@@ -333,6 +449,7 @@ export default function MangaDetails({
           <Field k={t('mangaForm.fields.demographic')} v={demographic} theme={theme} />
           <Field k={t('mangaForm.fields.seriesStatus')} v={seriesStatus} theme={theme} />
           <Field k={t('mangaForm.fields.edition')} v={edition} theme={theme} />
+          <Field k={t('mangaForm.fields.readStatus')} v={getReadStatusLabel(readStatus)} theme={theme} />
           <Field k={t('mangaForm.fields.translator')} v={translator} theme={theme} />
           <Field k={t('mangaForm.fields.year')} v={year} theme={theme} />
           <Field k={t('mangaForm.fields.isbn')} v={isbn} theme={theme} />
@@ -340,6 +457,7 @@ export default function MangaDetails({
 
         {showPrices && (
           <Section title={t('details.sections.prices')} theme={theme}>
+            <Field k={t('mangaForm.fields.purchaseType')} v={purchaseType} theme={theme} />
             <Field
               k={t('details.fields.valueUsd')}
               v={priceUSD != null ? fmtMoney(priceUSD, 'USD') : ''}
@@ -381,6 +499,172 @@ export default function MangaDetails({
             </View>
           </Section>
         )}
+
+        {similarList.length > 0 && (
+          <View
+            style={{
+              backgroundColor: theme.card,
+              borderRadius: 12,
+              padding: 12,
+              marginBottom: 16,
+              borderWidth: 1,
+              borderColor: theme.line,
+            }}
+          >
+            <Pressable
+              onPress={() => setShowSimilar((p) => !p)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Feather
+                  name="book-open"
+                  size={18}
+                  color={theme.primary}
+                  style={{ marginRight: 8 }}
+                />
+                <Text style={{ fontSize: 16, fontWeight: '700', color: theme.text }}>
+                  {t('details.sections.similarManga')}
+                </Text>
+              </View>
+              <Feather
+                name={showSimilar ? 'chevron-up' : 'chevron-down'}
+                size={18}
+                color={theme.sub}
+              />
+            </Pressable>
+
+            {showSimilar && (
+              <View style={{ marginTop: 10 }}>
+                {similarList.slice(0, 2).map((s, i) => (
+                  <View
+                    key={`${s.title || s.name}-${i}`}
+                    style={{
+                      backgroundColor: theme.bgAlt || theme.bg,
+                      borderRadius: 10,
+                      padding: 10,
+                      marginBottom: 10,
+                      borderWidth: 1,
+                      borderColor: theme.line,
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                      {(() => {
+                        const cover = s?.image || s?.cover || s?.thumbnail || s?.thumb;
+                        const source = typeof cover === 'string' ? { uri: cover } : cover || null;
+                        return source ? (
+                          <Image
+                            source={source}
+                            style={{
+                              width: 54,
+                              height: 54,
+                              borderRadius: 10,
+                              backgroundColor: theme.line,
+                            }}
+                          />
+                        ) : null;
+                      })()}
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          style={{
+                            fontSize: 15,
+                            fontWeight: '600',
+                            color: theme.text,
+                            lineHeight: 22,
+                          }}
+                        >
+                          {s.title || s.name}
+                        </Text>
+                        {!!s.author && (
+                          <Text style={{ color: theme.sub, marginTop: 2, fontSize: 13 }}>
+                            {t('details.similar.author')}: {s.author}
+                          </Text>
+                        )}
+                        {!!s.reason && (
+                          <Text
+                            style={{
+                              color: theme.sub,
+                              fontStyle: 'italic',
+                              marginTop: 4,
+                              fontSize: 13,
+                            }}
+                          >
+                            {t('details.similar.reason')}: {s.reason}
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+                  </View>
+                ))}
+                {!!sponsoredRecommendation && (
+                  <View
+                    style={{
+                      backgroundColor: theme.bgAlt || theme.bg,
+                      borderRadius: 10,
+                      padding: 10,
+                      marginBottom: 10,
+                      borderWidth: 1,
+                      borderColor: theme.line,
+                    }}
+                  >
+                    <Text style={{ color: theme.primary, fontWeight: '800', fontSize: 12 }}>
+                      {t('recommendationModal.sponsoredLabel')}
+                    </Text>
+                    <View
+                      style={{ flexDirection: 'row', gap: 10, marginTop: 8, alignItems: 'center' }}
+                    >
+                      {!!sponsoredRecommendation.image && (
+                        <Image
+                          source={
+                            typeof sponsoredRecommendation.image === 'string'
+                              ? { uri: sponsoredRecommendation.image }
+                              : sponsoredRecommendation.image
+                          }
+                          style={{
+                            width: 64,
+                            height: 64,
+                            borderRadius: 10,
+                            backgroundColor: theme.line,
+                          }}
+                        />
+                      )}
+                      <View style={{ flex: 1 }}>
+                        {!!sponsoredTitle && (
+                          <Text style={{ fontSize: 14, fontWeight: '700', color: theme.text }}>
+                            {sponsoredTitle}
+                          </Text>
+                        )}
+                        {!!sponsoredSubtitle && (
+                          <Text style={{ marginTop: 4, fontSize: 12, color: theme.sub }}>
+                            {sponsoredSubtitle}
+                          </Text>
+                        )}
+                        {!!sponsoredLink && (
+                          <Pressable onPress={() => Linking.openURL(sponsoredLink)}>
+                            <Text
+                              style={{
+                                marginTop: 6,
+                                color: theme.primary,
+                                fontWeight: '700',
+                                fontSize: 12,
+                              }}
+                            >
+                              {sponsoredCta}
+                            </Text>
+                          </Pressable>
+                        )}
+                      </View>
+                    </View>
+                  </View>
+                )}
+              </View>
+            )}
+          </View>
+        )}
+        <MusicSuggestionCard comic={it} theme={theme} />
       </ScrollView>
 
       <Modal

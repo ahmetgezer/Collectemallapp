@@ -177,6 +177,22 @@ export default function ModelCarForm({ initial, onSave, onCancel, usdRate, theme
 
   const ch = (k, v) => setF((p) => ({ ...p, [k]: v }));
 
+  const normalizeImageUrl = (value) => {
+    if (!value) return '';
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (!trimmed) return '';
+      if (trimmed.startsWith('http://')) return `https://${trimmed.slice(7)}`;
+      return trimmed;
+    }
+    if (typeof value === 'object') {
+      const candidate =
+        value.url || value.image || value.imageUrl || value.thumbnail || value.thumb || '';
+      return normalizeImageUrl(candidate);
+    }
+    return '';
+  };
+
   const tagsText = Array.isArray(f.tags) ? stringifyTags(f.tags) : '';
 
   const applyTagsText = (text) => {
@@ -235,14 +251,20 @@ export default function ModelCarForm({ initial, onSave, onCancel, usdRate, theme
         return;
       }
       const item = json.items[0];
+      const imageUrl = normalizeImageUrl(
+        item.images?.[0] || item.image || item.imageUrl || item.thumbnail || item.thumb
+      );
       setF((prev) => ({
         ...prev,
         name: item.title || prev.name,
         brand: item.brand || prev.brand,
         category: item.category || prev.category,
         info: item.description || prev.info,
-        image: item.images?.[0] || prev.image,
+        image: imageUrl || prev.image,
       }));
+      if (imageUrl) {
+        setCoverImage(imageUrl);
+      }
       alertImportant(
         t('modelCarForm.barcode.successTitle'),
         t('modelCarForm.barcode.successBody', { title: item.title || t('common.item') })

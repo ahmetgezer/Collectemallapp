@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import React from 'react';
-import { FlatList, ImageBackground, Text, View } from 'react-native';
+import { FlatList, Image, ImageBackground, Linking, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import AnimatedPressable from '../components/AnimatedPressable';
 import CardItem from '../components/LibraryCardItem';
@@ -8,6 +8,7 @@ import MangaNews from '../components/MangaNews';
 import MiniViewToggle from '../components/MiniViewToggle';
 import PortfolioBanner from '../components/PortfolioBanner';
 import { useManga, useMangaFavorites, useMangaUI } from '../shared/hooks';
+import { insertLibraryAds } from '../utils/adsPlacement';
 import { ensureArray } from '../utils/collectionHelpers';
 
 const ss = {
@@ -26,6 +27,21 @@ const ss = {
   },
 };
 
+const styles = {
+  rowCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
+  itemTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+};
+
 export default function MangaLibraryScreen({
   theme,
   query,
@@ -34,6 +50,8 @@ export default function MangaLibraryScreen({
   showSummary,
   displayCcy,
   fx,
+  libraryAd,
+  showLibraryAd,
   onClearSearch,
   setSelected,
   setView,
@@ -67,7 +85,10 @@ export default function MangaLibraryScreen({
     });
   }, [manga, query]);
 
-  const data = filtered;
+  const data = React.useMemo(() => {
+    if (!showLibraryAd) return filtered;
+    return insertLibraryAds(filtered, libraryAd);
+  }, [filtered, showLibraryAd, libraryAd]);
   const hasAny = ensureArray(manga).length > 0;
 
   if (!theme) return <View />;
@@ -118,6 +139,70 @@ export default function MangaLibraryScreen({
           </View>
         )}
         renderItem={({ item }) => {
+          if (item?.__type === 'libraryAd') {
+            const ad = item?.ad || {};
+            const adTitle =
+              ad?.title ||
+              (ad?.titleKey ? t(ad.titleKey) : t('recommendationModal.sponsoredTitle'));
+            const adSubtitle =
+              ad?.subtitle ||
+              (ad?.subtitleKey ? t(ad.subtitleKey) : t('recommendationModal.sponsoredSubtitle'));
+            const adLink = ad?.link || (ad?.linkKey ? t(ad.linkKey) : '');
+            const adCta =
+              ad?.ctaText ||
+              (ad?.ctaTextKey ? t(ad.ctaTextKey) : t('recommendationModal.sponsoredCta'));
+            const adImage = ad?.image || null;
+            const adSource = typeof adImage === 'string' ? { uri: adImage } : adImage;
+
+            return (
+              <View style={{ width: '100%' }}>
+                <View
+                  style={[styles.rowCard, { backgroundColor: theme.card, borderColor: theme.line }]}
+                >
+                  <View style={{ width: 72 }}>
+                    {adSource ? (
+                      <Image
+                        source={adSource}
+                        style={{
+                          width: 56,
+                          height: 56,
+                          borderRadius: 10,
+                          backgroundColor: theme.line,
+                        }}
+                        resizeMode="cover"
+                      />
+                    ) : null}
+                  </View>
+                  <View style={{ flex: 1, marginLeft: 12 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: theme.primary }}>
+                      {t('recommendationModal.sponsoredLabel')}
+                    </Text>
+                    {!!adTitle && (
+                      <Text style={[styles.itemTitle, { color: theme.text }]} numberOfLines={1}>
+                        {adTitle}
+                      </Text>
+                    )}
+                    {!!adSubtitle && (
+                      <Text
+                        style={{ color: theme.sub, marginTop: 4, fontSize: 12 }}
+                        numberOfLines={2}
+                      >
+                        {adSubtitle}
+                      </Text>
+                    )}
+                  </View>
+                  {!!adLink && (
+                    <Pressable onPress={() => Linking.openURL(adLink)} style={{ padding: 10 }}>
+                      <Text style={{ color: theme.primary, fontWeight: '700', fontSize: 12 }}>
+                        {adCta}
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+            );
+          }
+
           const key = item?.id || item?.isbn;
           const isFav = ensureArray(favorites).includes(key);
           return (

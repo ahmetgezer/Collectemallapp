@@ -6,6 +6,38 @@ import Chip from './AppChip';
 import Cover from './AppCover';
 import { Badge } from './UIComponents';
 
+const TURKISH_LETTERS = /[a-zçğıöşü]/i;
+const ACRONYMS = ['DC', 'TPB', 'ISBN', 'CGC', 'USA', 'UK', 'EU'];
+
+function toTitleCase(value, locale) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  const lower = raw.toLocaleLowerCase(locale);
+  let result = '';
+  let shouldCapitalize = true;
+
+  for (let i = 0; i < lower.length; i += 1) {
+    const ch = lower[i];
+    if (shouldCapitalize && TURKISH_LETTERS.test(ch)) {
+      result += ch.toLocaleUpperCase(locale);
+      shouldCapitalize = false;
+    } else {
+      result += ch;
+    }
+
+    if (/[\\s\\-–—\\/|:;,.!?()\\[\\]{}'\"…]/.test(ch)) {
+      shouldCapitalize = true;
+    }
+  }
+
+  ACRONYMS.forEach((acronym) => {
+    const re = new RegExp(`\\b${acronym.toLowerCase()}\\b`, 'g');
+    result = result.replace(re, acronym);
+  });
+
+  return result;
+}
+
 const styles = {
   rowCard: {
     flexDirection: 'row',
@@ -73,10 +105,11 @@ const CardItem = React.memo(
     onPress,
     onToggleFav,
   }) {
+    const caseLocale = i18n?.language?.startsWith('tr') ? 'tr-TR' : 'en-US';
     const title = isComics
       ? item.title || `(${i18n.t('common.noTitle')})`
       : item.name || `(${i18n.t('common.unnamed')})`;
-    const sub = isComics ? item.seriesName || '-' : item.brand || '-';
+    const titleText = toTitleCase(title, caseLocale);
 
     const handlePress = React.useCallback(() => {
       onPress?.();
@@ -114,6 +147,18 @@ const CardItem = React.memo(
           if (item?.publisher) entries.push({ label: String(item.publisher), tone: 'teal' });
           if (item?.format) entries.push({ label: String(item.format), tone: 'purple' });
         } else if (itemType === 'manga') {
+          if (item?.readStatus) {
+            const s = String(item.readStatus).toLowerCase();
+            const tone =
+              s.includes('okundu') || s === 'read'
+                ? 'success'
+                : s.includes('okunmad') || s === 'unread'
+                  ? 'danger'
+                  : s.includes('okunuyor') || s === 'reading'
+                    ? 'warning'
+                    : 'info';
+            entries.push({ label: String(item.readStatus), tone });
+          }
           if (item?.publisher || item?.publisherJP) {
             entries.push({
               label: String(item.publisher || item.publisherJP),
@@ -122,9 +167,6 @@ const CardItem = React.memo(
           }
           if (item?.edition) entries.push({ label: String(item.edition), tone: 'purple' });
           if (item?.demographic) entries.push({ label: String(item.demographic), tone: 'info' });
-          if (!entries.length && item?.readStatus) {
-            entries.push({ label: String(item.readStatus), tone: 'info' });
-          }
         } else {
           if (item?.brand) entries.push({ label: String(item.brand), tone: 'teal' });
           if (item?.line || item?.series) {
@@ -146,17 +188,12 @@ const CardItem = React.memo(
               },
             ]}
           >
-            <Cover uri={item.image} title={title} theme={theme} rounded={10} />
+            <Cover uri={item.image} title={titleText} theme={theme} rounded={10} />
           </View>
           <View style={[styles.listMeta, { marginLeft: 12 }]}>
             <Text style={[styles.listTitle, { color: theme.text }]} numberOfLines={2}>
-              {title}
+              {titleText}
             </Text>
-            {!!sub && sub !== '-' && (
-              <Text style={[styles.listSubtitle, { color: theme.sub }]} numberOfLines={1}>
-                {sub}
-              </Text>
-            )}
             {!!description && (
               <Text style={[styles.listDescription, { color: theme.sub }]} numberOfLines={2}>
                 {description}
@@ -236,11 +273,58 @@ const CardItem = React.memo(
       );
     }
 
+    if (mode === 'grid') {
+      return (
+        <Pressable onPress={handlePress} style={{ flex: 1 }}>
+          <View
+            style={{
+              borderWidth: 1,
+              borderRadius: 12,
+              padding: 8,
+              borderColor: theme.line,
+              backgroundColor: theme.card,
+            }}
+          >
+            <View style={{ position: 'relative' }}>
+              <Cover uri={item.image} title={titleText} theme={theme} />
+              <Pressable
+                onPress={handleToggleFav}
+                style={{
+                  position: 'absolute',
+                  top: 6,
+                  right: 6,
+                  paddingHorizontal: 6,
+                  paddingVertical: 4,
+                  transform: [{ scale: 1.25 }],
+                  borderRadius: 999,
+                  backgroundColor: theme.card,
+                  borderWidth: 1,
+                  borderColor: theme.line,
+                }}
+              >
+                <Feather name="heart" size={14} color={isFav ? theme.danger : theme.sub} />
+              </Pressable>
+            </View>
+            <Text
+              style={{
+                color: theme.text,
+                fontWeight: '700',
+                marginTop: 6,
+              }}
+              numberOfLines={2}
+            >
+              {titleText}
+            </Text>
+          </View>
+        </Pressable>
+      );
+    }
+
     // covers-only
     return (
       <Pressable onPress={handlePress} style={{ flex: 1 }}>
         <View style={{ position: 'relative' }}>
-          <Cover uri={item.image} title={title} theme={theme} />
+          <Cover uri={item.image} title={titleText} theme={theme} />
           <Pressable
             onPress={handleToggleFav}
             style={{

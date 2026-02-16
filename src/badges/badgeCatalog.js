@@ -53,6 +53,15 @@ export const BADGE_CATALOG = [
     rarity: 'common',
   },
   {
+    id: 'first_item_manga',
+    xp: 10,
+    icon: '📖',
+    title: { tr: 'İlk Manga', en: 'First Manga' },
+    desc: { tr: 'İlk manganı ekledin.', en: 'You added your first manga.' },
+    category: 'collection',
+    rarity: 'common',
+  },
+  {
     id: 'collector_10',
     xp: 20,
     icon: '🎒',

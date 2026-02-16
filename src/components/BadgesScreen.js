@@ -130,7 +130,8 @@ function computeBadgeProgressText({ badgeId, snapshot, langKey }) {
   const comics = Math.max(0, Number(s.comicsCount || 0));
   const figures = Math.max(0, Number(s.figuresCount || 0));
   const cars = Math.max(0, Number(s.modelCarsCount || 0));
-  const total = comics + figures + cars;
+  const manga = Math.max(0, Number(s.mangaCount || 0));
+  const total = comics + figures + cars + manga;
   const favs = Math.max(0, Number(s.favoritesCount || 0));
 
   switch (badgeId) {
@@ -144,6 +145,8 @@ function computeBadgeProgressText({ badgeId, snapshot, langKey }) {
       return i18n.t('badges.progress.figures', { cur: Math.min(figures, 1), target: 1 });
     case 'first_item_modelcars':
       return i18n.t('badges.progress.model_cars', { cur: Math.min(cars, 1), target: 1 });
+    case 'first_item_manga':
+      return i18n.t('badges.progress.manga', { cur: Math.min(manga, 1), target: 1 });
     case 'collector_10':
       return i18n.t('badges.progress.collection', { cur: Math.min(total, 10), target: 10 });
     case 'collector_50':

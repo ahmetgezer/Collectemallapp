@@ -100,6 +100,7 @@ import { initials, stringToColor } from './src/theme/colors';
 import { useTheme } from './src/theme/useTheme';
 import {
   getAIComicSuggestions,
+  getAIMangaSuggestions,
   getAIFigureSuggestions,
   getAIModelCarSuggestions,
 } from './src/utils/aiRecommendations';
@@ -126,6 +127,7 @@ import { groupBy } from './src/utils/statsHelpers';
 import { getSmartComicSuggestions } from './src/utils/smartRecommendations';
 import { lookupIsbn } from './src/utils/lookupIsbn';
 import { simpleHash } from './src/utils/simpleHash';
+import { insertLibraryAds } from './src/utils/adsPlacement';
 // ==== SERVICES ====
 
 import { ActivityIndicator, FlatList, Image } from 'react-native';
@@ -172,6 +174,7 @@ import {
   useFiguresFavorites,
   useManga,
   useMangaFavorites,
+  useMangaUI,
   useModelCars,
   useModelCarsFavorites,
 } from './src/shared/hooks';
@@ -478,6 +481,61 @@ export default function Root() {
   const didShowChooseTypeAfterConnectRef = useRef(false);
 
   const resetLocalForAccountSwitch = useCallback(async ({ fromUid, toUid } = {}) => {
+    const MISSING = Symbol('missing');
+    const accountCacheKey = (uid, key) => `account.cache.${uid}.${key}`;
+    const accountKeys = [
+      // Collections + favorites
+      'collection',
+      'favorites_comics',
+      'figures',
+      'favorites_figures',
+      'manga',
+      'favorites_manga',
+      'model_cars',
+      'favorites_modelcars',
+
+      // App/user data
+      'wishlist',
+      'snapshots',
+      'profile.name',
+      'profile.main',
+      'collection.type',
+
+      // User-scoped prefs (avoid leaking between accounts)
+      'settings',
+      'fx.multi',
+      'ui.ccy.display',
+      'badges.state',
+      'badges.events',
+      'gamification.mastery',
+      'gamification.itemMilestones',
+      'gamification.streak',
+      'gamification.weekly',
+      'gamification.season',
+      'gamification.dailyXp',
+
+      // Cloud sync bookkeeping
+      'cloud.localDirtyAt',
+      'cloud.status',
+      'cloud.auto.lastAt',
+      'cloud.sync.backoffUntil',
+      'cloud.sync.failCount',
+      'cloud.sync.lastAlertAt',
+    ];
+
+    // 0) Snapshot current local data under the previous uid so we can restore it later.
+    if (fromUid) {
+      await Promise.all(
+        accountKeys.map(async (key) => {
+          const val = await storage.get(key, MISSING);
+          if (val === MISSING) return;
+          try {
+            await storage.set(accountCacheKey(fromUid, key), val);
+          } catch {}
+        })
+      );
+    }
+
     // 1) Clear in-memory first to avoid UI flashes/leaks.
     try {
       useComicsStore.getState().setCollection([]);
@@ -521,53 +579,26 @@ export default function Root() {
     } catch {}
 
     // 2) Clear persisted keys (best-effort; ignore failures).
-    const keys = [
-      // Collections + favorites
-      'collection',
-      'favorites_comics',
-      'figures',
-      'favorites_figures',
-      'manga',
-      'favorites_manga',
-      'model_cars',
-      'favorites_modelcars',
-
-      // App/user data
-      'wishlist',
-      'snapshots',
-      'profile.name',
-      'profile.main',
-      'collection.type',
-
-      // User-scoped prefs (avoid leaking between accounts)
-      'settings',
-      'fx.multi',
-      'ui.ccy.display',
-      'badges.state',
-      'badges.events',
-      'gamification.mastery',
-      'gamification.itemMilestones',
-      'gamification.streak',
-      'gamification.weekly',
-      'gamification.season',
-      'gamification.dailyXp',
-
-      // Cloud sync bookkeeping
-      'cloud.localDirtyAt',
-      'cloud.status',
-      'cloud.auto.lastAt',
-      'cloud.sync.backoffUntil',
-      'cloud.sync.failCount',
-      'cloud.sync.lastAlertAt',
-    ];
-
     await Promise.all(
-      keys.map(async (k) => {
+      accountKeys.map(async (k) => {
         try {
           await storage.del(k);
         } catch {}
       })
     );
+
+    // 2b) Restore cached data for the new uid if we have it.
+    if (toUid) {
+      await Promise.all(
+        accountKeys.map(async (key) => {
+          const val = await storage.get(accountCacheKey(toUid, key), MISSING);
+          if (val === MISSING) return;
+          try {
+            await storage.set(key, val);
+          } catch {}
+        })
+      );
+    }
 
     // Also clear uid-scoped caches for the previous user (if any).
     if (fromUid) {
@@ -667,12 +698,26 @@ export default function Root() {
         // Account isolation: if the signed-in uid is different from the last uid used on this device,
         // wipe local caches to avoid leaking collections/profiles across accounts.
         try {
-          const stored = await storage.get('auth.lastUid', null);
-          const lastUid = typeof stored === 'string' && stored.trim() ? stored.trim() : null;
-          if (lastUid && lastUid !== uid) {
+          const storedUid = await storage.get('auth.lastUid', null);
+          const storedEmail = await storage.get('auth.lastEmail', null);
+          const lastUid = typeof storedUid === 'string' && storedUid.trim() ? storedUid.trim() : null;
+          const lastEmail =
+            typeof storedEmail === 'string' && storedEmail.trim() ? storedEmail.trim() : null;
+          const currentEmail = String(user?.email || '').trim();
+
+          const legacyProfile = await storage.get('profile.main', null);
+          const legacyEmail = String(legacyProfile?.email || '').trim();
+          const emailMismatch =
+            !!currentEmail &&
+            ((!!lastEmail && lastEmail !== currentEmail) ||
+              (!!legacyEmail && legacyEmail !== currentEmail));
+
+          if ((lastUid && lastUid !== uid) || (!lastUid && emailMismatch)) {
             await resetLocalForAccountSwitch({ fromUid: lastUid, toUid: uid });
           }
+
           await storage.set('auth.lastUid', uid);
+          if (currentEmail) await storage.set('auth.lastEmail', currentEmail);
         } catch {}
 
         setAccountReadyUid(uid);
@@ -681,7 +726,9 @@ export default function Root() {
       // Ensure accountReadyUid is set for the current user even if this is the same uid as last time.
       if (accountReadyUid !== uid) {
         try {
+          const currentEmail = String(user?.email || '').trim();
           await storage.set('auth.lastUid', uid);
+          if (currentEmail) await storage.set('auth.lastEmail', currentEmail);
         } catch {}
         setAccountReadyUid(uid);
       }
@@ -935,6 +982,7 @@ export default function Root() {
     deleteManga: deleteMangaFromStore,
   } = useManga();
   const { favorites: mangaFavorites, toggleFavorite: toggleMangaFavorite } = useMangaFavorites();
+  const { viewMode: viewModeManga } = useMangaUI();
 
   // Grading store actions
   const addGrade = useGradingStore((state) => state.addGrade);
@@ -1188,12 +1236,14 @@ export default function Root() {
     const comicsCount = Array.isArray(collection) ? collection.length : 0;
     const figuresCount = Array.isArray(figures) ? figures.length : 0;
     const modelCarsCount = Array.isArray(modelCars) ? modelCars.length : 0;
+    const mangaCount = Array.isArray(manga) ? manga.length : 0;
     const notify = badgeEvalInitializedRef.current === true;
     evaluateBadges(
       {
         comicsCount,
         figuresCount,
         modelCarsCount,
+        mangaCount,
         favoritesCount: totalFavoritesCount,
         profileComplete: profileCompleteForBadges,
       },
@@ -1205,6 +1255,7 @@ export default function Root() {
     evaluateBadges,
     figures?.length,
     modelCars?.length,
+    manga?.length,
     profileCompleteForBadges,
     totalFavoritesCount,
   ]);
@@ -1938,6 +1989,7 @@ export default function Root() {
     showLibraryAdComics,
     showLibraryAdFigures,
     showLibraryAdModelCars,
+    showLibraryAdManga,
   } = useSponsoredAds({
     showRecommendations,
     view,
@@ -1945,6 +1997,7 @@ export default function Root() {
     viewModeComics,
     viewModeFigures,
     viewModeModelCars,
+    viewModeManga,
   });
 
   // Smart Duplicate Detection states
@@ -3024,6 +3077,7 @@ export default function Root() {
     showComicRecommendations: true,
     showFigureRecommendations: true,
     showModelCarRecommendations: true,
+    showMangaRecommendations: true,
     pinHash: null,
     showRecommendations: true, // offline: kept for recommendations toggle
   });
@@ -3802,15 +3856,8 @@ export default function Root() {
     [comicsFiltered, sortKey, fx, displayCcy]
   );
   const comicsListData = React.useMemo(() => {
-    if (!showLibraryAdComics || !libraryAd || comicsFinal.length < 5) return comicsFinal;
-    const list = [...comicsFinal];
-    const insertAt = 5;
-    list.splice(insertAt, 0, {
-      __type: 'libraryAd',
-      id: libraryAd.id || 'library-ad',
-      ad: libraryAd,
-    });
-    return list;
+    if (!showLibraryAdComics) return comicsFinal;
+    return insertLibraryAds(comicsFinal, libraryAd);
   }, [comicsFinal, showLibraryAdComics, libraryAd]);
 
   const figuresFinal = React.useMemo(
@@ -3818,15 +3865,8 @@ export default function Root() {
     [figuresFiltered, sortKey, fx, displayCcy]
   );
   const figuresListData = React.useMemo(() => {
-    if (!showLibraryAdFigures || !libraryAd || figuresFinal.length < 5) return figuresFinal;
-    const list = [...figuresFinal];
-    const insertAt = 5;
-    list.splice(insertAt, 0, {
-      __type: 'libraryAd',
-      id: libraryAd.id || 'library-ad',
-      ad: libraryAd,
-    });
-    return list;
+    if (!showLibraryAdFigures) return figuresFinal;
+    return insertLibraryAds(figuresFinal, libraryAd);
   }, [figuresFinal, showLibraryAdFigures, libraryAd]);
 
   // Model Cars filtreleme
@@ -3898,15 +3938,8 @@ export default function Root() {
     [modelCarsFiltered, sortKey, fx, displayCcy]
   );
   const modelCarsListData = React.useMemo(() => {
-    if (!showLibraryAdModelCars || !libraryAd || modelCarsFinal.length < 5) return modelCarsFinal;
-    const list = [...modelCarsFinal];
-    const insertAt = 5;
-    list.splice(insertAt, 0, {
-      __type: 'libraryAd',
-      id: libraryAd.id || 'library-ad',
-      ad: libraryAd,
-    });
-    return list;
+    if (!showLibraryAdModelCars) return modelCarsFinal;
+    return insertLibraryAds(modelCarsFinal, libraryAd);
   }, [modelCarsFinal, showLibraryAdModelCars, libraryAd]);
 
   /* ---------- Import / Export / Snapshots ---------- */
@@ -4633,6 +4666,7 @@ export default function Root() {
       comicsCount: Array.isArray(collection) ? collection.length : 0,
       figuresCount: Array.isArray(figures) ? figures.length : 0,
       modelCarsCount: Array.isArray(modelCars) ? modelCars.length : 0,
+      mangaCount: Array.isArray(manga) ? manga.length : 0,
       favoritesCount: totalFavoritesCount,
       profileComplete: profileCompleteForBadges,
       cloudSyncDone: !!badgeEvents?.cloud_sync_done,
@@ -6026,6 +6060,8 @@ export default function Root() {
           showSummary={showSummary}
           displayCcy={displayCcy}
           fx={fx}
+          libraryAd={libraryAd}
+          showLibraryAd={showLibraryAdManga}
           onClearSearch={() => {
             setQuery('');
             setSearchOpen(false);
@@ -6040,6 +6076,7 @@ export default function Root() {
       {collectionType === 'manga' && (view === 'addManga' || view === 'edit_manga') && (
         <MangaForm
           theme={theme}
+          usdRate={fx.USDTRY}
           initial={
             view === 'edit_manga'
               ? ensureArray(manga).find((x) => (x?.id || x?.isbn) === selected) || null
@@ -6051,6 +6088,31 @@ export default function Root() {
           onSave={async (form) => {
             try {
               if (view === 'addManga') {
+                let suggestions = [];
+                const allowMangaRecommendations = settings?.showMangaRecommendations ?? true;
+                if (allowMangaRecommendations) {
+                  try {
+                    __DEV__ && console.log('Manga recommendation system running...');
+                    suggestions = await getAIMangaSuggestions(form);
+                  } catch (e) {
+                    console.error('Manga recommendation error:', e);
+                  }
+                }
+                if (allowMangaRecommendations) {
+                  const locale = i18n.language?.startsWith('tr') ? 'tr-TR' : 'en-US';
+                  const normalizeTitle = (value) =>
+                    String(value || '')
+                      .toLocaleLowerCase(locale)
+                      .replace(/[^a-z0-9çğıöşü]/gi, '')
+                      .trim();
+                  const currentTitleKey = normalizeTitle(form?.title);
+                  suggestions = ensureArray(suggestions).filter((s) => {
+                    const title = s?.title || s?.name || '';
+                    const key = normalizeTitle(title);
+                    return key && key !== currentTitleKey;
+                  });
+                }
+
                 const id = String(form?.id || `manga-${Date.now()}`);
                 const item = {
                   ...(form || {}),
@@ -6058,9 +6120,16 @@ export default function Root() {
                   collectionType: 'manga',
                   createdAt: form?.createdAt || nowTs(),
                   updatedAt: nowTs(),
+                  similarSuggestions: Array.isArray(suggestions) ? suggestions : [],
                 };
                 await addMangaToStore(item);
                 setSelected(id);
+
+                if (allowMangaRecommendations && suggestions && suggestions.length > 0) {
+                  setRecommendationData(suggestions);
+                  setRecommendationPending(true);
+                  setShowRecommendations(true);
+                }
               } else {
                 const id = selected;
                 if (!id) {
@@ -6206,6 +6275,19 @@ export default function Root() {
                     console.error('?? Smart fallback error:', e);
                   }
                 }
+
+                const locale = i18n.language?.startsWith('tr') ? 'tr-TR' : 'en-US';
+                const normalizeTitle = (value) =>
+                  String(value || '')
+                    .toLocaleLowerCase(locale)
+                    .replace(/[^a-z0-9çğıöşü]/gi, '')
+                    .trim();
+                const currentTitleKey = normalizeTitle(form?.title);
+                suggestions = ensureArray(suggestions).filter((s) => {
+                  const title = s?.title || s?.name || '';
+                  const key = normalizeTitle(title);
+                  return key && key !== currentTitleKey;
+                });
 
                 newComic.similarSuggestions = Array.isArray(suggestions) ? suggestions : [];
 
@@ -7906,6 +7988,23 @@ export default function Root() {
           visible={showRecommendations}
           suggestions={recommendationData}
           title={t('recommendation.comics.title')}
+          sponsored={sponsoredRecommendation}
+          onClose={() => {
+            if (sponsoredRecommendation) {
+              dismissSponsoredRecommendation();
+            }
+            setShowRecommendations(false);
+            setRecommendationPending(false);
+            setRecommendationData([]);
+          }}
+        />
+      )}
+
+      {collectionType === 'manga' && settings.showMangaRecommendations && (
+        <RecommendationModal
+          visible={showRecommendations}
+          suggestions={recommendationData}
+          title={t('recommendation.manga.title')}
           sponsored={sponsoredRecommendation}
           onClose={() => {
             if (sponsoredRecommendation) {

@@ -284,15 +284,18 @@ export async function getLibraryAds(collectionType) {
 
   const unifiedConfig = await getUnifiedAdsConfig();
   if (unifiedConfig) {
-    cachedLibraryAdsByKey[cacheKey] = getSlotItems(
+    const unifiedItems = getSlotItems(
       unifiedConfig,
       collectionType,
       'list',
       [DEFAULT_LIBRARY_AD],
       'library'
     );
-    cachedLibraryAtByKey[cacheKey] = now;
-    return cachedLibraryAdsByKey[cacheKey];
+    if (unifiedItems.length) {
+      cachedLibraryAdsByKey[cacheKey] = unifiedItems;
+      cachedLibraryAtByKey[cacheKey] = now;
+      return cachedLibraryAdsByKey[cacheKey];
+    }
   }
 
   const url = getLibraryAdsUrl();

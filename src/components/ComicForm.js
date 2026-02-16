@@ -48,7 +48,11 @@ export default function ComicForm({
   openScanner,
   lookupByISBN,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isEn = i18n.language?.startsWith('en');
+  const PURCHASE_TYPES_TR = ['Ma\u011faza', 'Online', '\u0130kinci El', 'Takas'];
+  const PURCHASE_TYPES_EN = ['Store', 'Online', 'Second-hand', 'Trade'];
+  const PURCHASE_TYPES = isEn ? PURCHASE_TYPES_EN : PURCHASE_TYPES_TR;
   const empty = {
     id: '',
     isbn: '',
@@ -69,6 +73,7 @@ export default function ComicForm({
     purchaseTRY: '',
     saleUSD: '',
     saleTRY: '',
+    purchaseType: '',
     condition: '',
     readStatus: '',
     notes: '',
@@ -133,6 +138,18 @@ export default function ComicForm({
   } = useGallery(initial?.images || (initial?.image ? [initial.image] : []), 10);
 
   const patch = (k, v) => setForm((p) => ({ ...p, [k]: v }));
+  // USD -> TRY otomatik hesap
+  useEffect(() => {
+    if (form.priceUSD && usdRate) {
+      patch('valueTRY', (parseFloat(form.priceUSD || '0') * usdRate).toFixed(2));
+    }
+    if (form.purchaseUSD && usdRate) {
+      patch('purchaseTRY', (parseFloat(form.purchaseUSD || '0') * usdRate).toFixed(2));
+    }
+    if (form.saleUSD && usdRate) {
+      patch('saleTRY', (parseFloat(form.saleUSD || '0') * usdRate).toFixed(2));
+    }
+  }, [form.priceUSD, form.purchaseUSD, form.saleUSD, usdRate]);
   const readStatusOptions = useMemo(
     () => [
       { value: 'Okundu', label: t('readStatus.read') },
@@ -780,6 +797,14 @@ export default function ComicForm({
           <Text style={[styles.label, { color: theme.sub }]}>
             {t('comicForm.sections.priceValue')}
           </Text>
+          <SelectInput
+            label={t('comicForm.fields.purchaseType')}
+            value={form.purchaseType}
+            onChange={(v) => patch('purchaseType', v)}
+            options={PURCHASE_TYPES}
+            placeholder={t('common.select')}
+            theme={theme}
+          />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}>
               <TextInput

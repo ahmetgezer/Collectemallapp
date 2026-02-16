@@ -118,6 +118,35 @@ const styles = {
 const TURKISH_LETTERS = /[a-zçğıöşü]/i;
 const ACRONYMS = ['DC', 'TPB', 'ISBN', 'CGC', 'USA', 'UK', 'EU'];
 
+function toTitleCase(value, locale) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  const lower = raw.toLocaleLowerCase(locale);
+  let result = '';
+  let shouldCapitalize = true;
+
+  for (let i = 0; i < lower.length; i += 1) {
+    const ch = lower[i];
+    if (shouldCapitalize && TURKISH_LETTERS.test(ch)) {
+      result += ch.toLocaleUpperCase(locale);
+      shouldCapitalize = false;
+    } else {
+      result += ch;
+    }
+
+    if (/[\\s\\-–—\\/|:;,.!?()\\[\\]{}'\"…]/.test(ch)) {
+      shouldCapitalize = true;
+    }
+  }
+
+  ACRONYMS.forEach((acronym) => {
+    const re = new RegExp(`\\b${acronym.toLowerCase()}\\b`, 'g');
+    result = result.replace(re, acronym);
+  });
+
+  return result;
+}
+
 function toSentenceCase(value, locale) {
   const raw = String(value || '').trim();
   if (!raw) return '';
@@ -677,7 +706,7 @@ export default function ComicsLibraryScreen(props) {
               if (normalized === 'trade paperback' || normalized === 'tpb') return 'TPB';
               return raw;
             })();
-            const titleText = toSentenceCase(title, caseLocale);
+            const titleText = toTitleCase(title, caseLocale);
             const subtitleText = subtitle ? toSentenceCase(subtitle, caseLocale) : '';
             const descriptionText = description ? toSentenceCase(description, caseLocale) : '';
             const publisherText = item?.publisher ? toSentenceCase(item.publisher, caseLocale) : '';
@@ -715,11 +744,6 @@ export default function ComicsLibraryScreen(props) {
                   <Text style={[styles.listTitle, { color: theme.text }]} numberOfLines={2}>
                     {titleText}
                   </Text>
-                  {!!subtitleText && (
-                    <Text style={[styles.listSubtitle, { color: theme.sub }]} numberOfLines={1}>
-                      {subtitleText}
-                    </Text>
-                  )}
                   {!!descriptionText && (
                     <Text style={[styles.listDescription, { color: theme.sub }]} numberOfLines={2}>
                       {descriptionText}
@@ -836,7 +860,6 @@ export default function ComicsLibraryScreen(props) {
           // GRID ve COVERS görünümleri
           if (viewModeComics === 'grid') {
             const title = item.title || `(${t('common.noTitle')})`;
-            const sub = item.seriesName || '-';
             return (
               <View style={{ flex: 1 }}>
                 <Pressable
@@ -883,9 +906,6 @@ export default function ComicsLibraryScreen(props) {
                       numberOfLines={2}
                     >
                       {title}
-                    </Text>
-                    <Text style={{ color: theme.sub, fontSize: 12 }} numberOfLines={1}>
-                      {sub}
                     </Text>
                     {!isComics && (item.brand || item.scale) ? (
                       <View style={{ flexDirection: 'row', marginTop: 6 }}>

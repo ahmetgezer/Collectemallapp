@@ -8,7 +8,7 @@ import styles from '../styles/styles';
  */
 export function KV({ k, v, theme }) {
   return (
-    <Text style={{ color: theme.text, fontSize: 12, marginBottom: 4 }}>
+    <Text style={{ color: theme.text, fontSize: 14, marginBottom: 4 }}>
       {k}: <Text style={{ fontWeight: '600' }}>{String(v)}</Text>
     </Text>
   );

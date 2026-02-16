@@ -54,6 +54,7 @@ export const useComicsStore = create((set, get) => ({
     } catch (err) {
       console.error('❌ Failed to save collection:', err);
     }
+
   },
 
   updateComic: async (id, updates) => {
@@ -71,6 +72,7 @@ export const useComicsStore = create((set, get) => ({
     } catch (err) {
       console.error('❌ Failed to save collection:', err);
     }
+
   },
   deleteComic: async (id) => {
     const { collection, favorites } = get();
