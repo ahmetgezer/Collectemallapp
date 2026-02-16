@@ -26,6 +26,8 @@ expo-env.d.ts
 # Local caches
 .npm-cache/
 .localappdata/
+.eas-localappdata/
+.eas-localappdata */
 
 # debug
 npm-debug.*
