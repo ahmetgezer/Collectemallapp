@@ -68,9 +68,6 @@ async function fetchOpenLibraryBooksApi(clean) {
           .filter(Boolean)
           .join(', ')
       : '';
-    const subjects = Array.isArray(book.subjects)
-      ? book.subjects.map((s) => s?.name).filter(Boolean)
-      : [];
     const image = normalizeImageUrl(
       book.cover?.large || book.cover?.medium || book.cover?.small || ''
     );
@@ -81,7 +78,7 @@ async function fetchOpenLibraryBooksApi(clean) {
       year: pickYear(book.publish_date),
       image,
       info: book.notes?.value || book.notes || '',
-      tags: uniqArray(subjects),
+      tags: [],
       publisher: Array.isArray(book.publishers)
         ? book.publishers[0]?.name || ''
         : book.publishers?.name || '',
@@ -103,8 +100,6 @@ async function fetchOpenLibrary(clean) {
       image = `https://covers.openlibrary.org/b/isbn/${clean}-L.jpg`;
     }
     image = normalizeImageUrl(image);
-    const subjects = Array.isArray(oJson.subjects) ? oJson.subjects : [];
-
     return {
       isbn: clean,
       title: oJson.title || '',
@@ -112,7 +107,7 @@ async function fetchOpenLibrary(clean) {
       year: pickYear(oJson.publish_date),
       image,
       info: typeof oJson.notes === 'string' ? oJson.notes : '',
-      tags: uniqArray(subjects),
+      tags: [],
       publisher: (Array.isArray(oJson.publishers) ? oJson.publishers[0] : oJson.publishers) || '',
     };
   } catch {
@@ -155,7 +150,7 @@ function mergeMissing(base, extra) {
     year: base.year || extra.year || '',
     image: base.image || extra.image || '',
     info: base.info || extra.info || '',
-    tags: base.tags && base.tags.length ? base.tags : extra.tags || [],
+    tags: Array.isArray(base.tags) ? base.tags : [],
     publisher: base.publisher || extra.publisher || '',
   };
 }
@@ -199,7 +194,7 @@ export async function lookupIsbn(isbn) {
             year: pickYear(info.publishedDate),
             image,
             info: info.description || '',
-            tags: uniqArray(info.categories),
+            tags: [],
             publisher: (info.publisher || '').trim(),
           };
 

@@ -397,7 +397,25 @@ export default function AccordionMenu(props) {
             theme={theme}
           />
         </Section>
+        <Row
+          label={t('help.title')}
+          onPress={() => {
+            onClose?.();
+            setView?.('help');
+          }}
+          theme={theme}
+        />
       </ScrollView>
     </View>
   );
 }
+
+
+
+
+
+
+
+
+
+

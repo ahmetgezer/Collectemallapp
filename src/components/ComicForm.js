@@ -35,6 +35,7 @@ import DraggableGalleryStrip from './DraggableGalleryStrip';
 import GalleryMultiSelectModal from './GalleryMultiSelectModal';
 import { GradeInput } from './GradeInput';
 import ImageViewer from './ImageViewer';
+import GradingPanel from './GradingPanel';
 import SelectInput, { dismissAllSelectInputs } from './SelectInput';
 
 // Galeri mantığı artık useGallery içinde
@@ -53,6 +54,10 @@ export default function ComicForm({
   const PURCHASE_TYPES_TR = ['Ma\u011faza', 'Online', '\u0130kinci El', 'Takas'];
   const PURCHASE_TYPES_EN = ['Store', 'Online', 'Second-hand', 'Trade'];
   const PURCHASE_TYPES = isEn ? PURCHASE_TYPES_EN : PURCHASE_TYPES_TR;
+  const SIGNED_OPTIONS = [
+    { value: 'yes', label: t('common.yes') },
+    { value: 'no', label: t('common.no') },
+  ];
   const empty = {
     id: '',
     isbn: '',
@@ -84,6 +89,7 @@ export default function ComicForm({
     certificateNo: '',
     printing: '',
     distribution: '',
+    signed: '',
     locationShelf: '',
     locationBox: '',
     locationFolder: '',
@@ -106,9 +112,13 @@ export default function ComicForm({
     'Diğer',
   ];
 
+  const draftIdRef = useRef(
+    initial?.id || `draft-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+  );
   const [form, setForm] = useState(() => ({
     ...empty,
     ...(initial || {}),
+    id: initial?.id || draftIdRef.current,
     images: initial?.images || (initial?.image ? [initial.image] : []),
     tags: Array.isArray(initial?.tags)
       ? initial.tags
@@ -284,7 +294,7 @@ export default function ComicForm({
           year: f.year || d.year || '',
           image: f.image || d.image || d.coverUrl || '',
           info: f.info || d.info || d.description || '',
-          tags: (Array.isArray(f.tags) && f.tags.length ? f.tags : d.tags) || [],
+          tags: Array.isArray(f.tags) ? f.tags : [],
         }));
       } catch (e) {
         alertImportant(t('common.error'), String(e?.message || e));
@@ -757,6 +767,15 @@ export default function ComicForm({
           {/* Slab / Grade / Sertifika */}
           <View style={{ height: 10 }} />
           <SelectInput
+            label={t('comicForm.fields.signed')}
+            value={form.signed}
+            onChange={(v) => patch('signed', v)}
+            options={SIGNED_OPTIONS}
+            placeholder={t('common.select')}
+            theme={theme}
+          />
+          <View style={{ height: 10 }} />
+          <SelectInput
             label="Encapsulation"
             value={form.encapsulation}
             onChange={(v) => patch('encapsulation', v)}
@@ -792,6 +811,7 @@ export default function ComicForm({
               },
             ]}
           />
+          <GradingPanel theme={theme} itemId={form.id} showWhenEmpty />
 
           {/* Fiyatlar */}
           <Text style={[styles.label, { color: theme.sub }]}>

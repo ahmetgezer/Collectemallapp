@@ -41,7 +41,7 @@ const __ensureUsedGradingPanel = [
   HistoryRow,
 ];
 
-export default function GradingPanel({ theme, itemId }) {
+export default function GradingPanel({ theme, itemId, showWhenEmpty = false }) {
   const { t } = useTranslation();
   const id = String(itemId || '').trim();
   const entry = useGradingStore((s) => (id ? s.gradedItems?.[id] : null));
@@ -55,7 +55,7 @@ export default function GradingPanel({ theme, itemId }) {
     !!entry ||
     (Array.isArray(history) && history.length) ||
     (Array.isArray(timeline) && timeline.length);
-  if (!id || !hasAnything) return null;
+  if (!id || (!hasAnything && !showWhenEmpty)) return null;
 
   return (
     <View

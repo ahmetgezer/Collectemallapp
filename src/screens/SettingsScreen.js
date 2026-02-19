@@ -7,6 +7,7 @@ import PinSettingsModal from '../components/PinSettingsModal';
 export default function SettingsScreen({
   theme,
   onExit,
+  onOpenHelp,
   pref,
   setThemePref,
   currencies,
@@ -204,6 +205,25 @@ export default function SettingsScreen({
             />
           </>
         )}
+      </View>
+
+      <View
+        style={{
+          backgroundColor: theme.card,
+          borderRadius: 12,
+          padding: 12,
+          borderWidth: 1,
+          borderColor: theme.line,
+          marginBottom: 16,
+        }}
+      >
+        <Text style={{ color: theme.text, fontWeight: '700', marginBottom: 4 }}>
+          {t('help.openTitle')}
+        </Text>
+        <Text style={{ color: theme.sub, fontSize: 12, marginBottom: 10 }}>
+          {t('help.openSubtitle')}
+        </Text>
+        <Button title={t('help.openButton')} onPress={onOpenHelp} />
       </View>
 
       <Button title={t('settings.resetData')} color={theme.danger} onPress={resetAllData} />

@@ -345,6 +345,7 @@ export default function ProfileScreen({
   onDeleteAccount,
   onPinSettings,
   onExportImport,
+  onOpenHelp,
   onOpenBadges,
 }) {
   const { t } = useTranslation();
@@ -847,6 +848,13 @@ export default function ProfileScreen({
                 leaderboardOptIn: !prev?.leaderboardOptIn,
               }))
             }
+            theme={theme}
+          />
+          <Row
+            icon="help-circle"
+            label={t('help.title')}
+            subtitle={t('help.openSubtitle')}
+            onPress={onOpenHelp}
             theme={theme}
           />
         </Section>

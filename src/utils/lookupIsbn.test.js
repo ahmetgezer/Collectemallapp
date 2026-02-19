@@ -38,7 +38,8 @@ describe('lookupIsbn', () => {
     expect(r.data.author).toBe('John Doe');
     expect(r.data.year).toBe('2019');
     expect(r.data.image.startsWith('https://')).toBe(true);
-    expect(r.data.tags).toContain('Comics');
+    expect(Array.isArray(r.data.tags)).toBe(true);
+    expect(r.data.tags.length).toBe(0);
   });
 
   test('falls back to OpenLibrary when Google has no items', async () => {
@@ -75,6 +76,7 @@ describe('lookupIsbn', () => {
     expect(r.data.author).toBe('Jane Roe');
     expect(r.data.year).toBe('1999');
     expect(r.data.image).toMatch(/covers\.openlibrary\.org/);
-    expect(r.data.tags).toContain('Sci-Fi');
+    expect(Array.isArray(r.data.tags)).toBe(true);
+    expect(r.data.tags.length).toBe(0);
   });
 });

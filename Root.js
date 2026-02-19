@@ -65,6 +65,7 @@ import FavoritesScreen from './src/screens/FavoritesScreen';
 import RemindersScreen from './src/screens/RemindersScreen';
 import InventoryScreen from './src/screens/InventoryScreen';
 import WishlistScreen from './src/screens/WishlistScreen';
+import HelpScreen from './src/screens/HelpScreen';
 import FiguresModelCarsHomeScreen from './src/screens/FiguresModelCarsHomeScreen';
 import ComicsLibraryScreen from './src/screens/ComicsLibraryScreen';
 import MangaLibraryScreen from './src/screens/MangaLibraryScreen';
@@ -3000,7 +3001,7 @@ export default function Root() {
         seriesName: d.seriesName || '',
         image: d.image || d.coverUrl || '',
         info: d.info || d.description || '',
-        tags: Array.isArray(d.tags) ? d.tags : [],
+        tags: [],
         publisher: d.publisher || '',
       };
       return { found: false, inCollection: false, data };
@@ -4774,6 +4775,11 @@ export default function Root() {
         }
         onPinSettings={() => navSetView('settings')}
         onExportImport={() => navSetView('export_import')}
+        onOpenHelp={() => {
+          closeMenu();
+          closeAllOverlays();
+          navSetView('help');
+        }}
       />
     );
   }
@@ -5521,10 +5527,14 @@ export default function Root() {
               </Text>
               <Text style={{ color: theme.text, fontSize: 12 }}>
                 1 USD ={' '}
-                <Text style={{ fontWeight: '900' }}>{(fx.USDTRY || USD_DEFAULT).toFixed(2)} ?</Text>{' '}
+                <Text style={{ fontWeight: '900' }}>
+                  {(fx.USDTRY || USD_DEFAULT).toFixed(2)}
+                  {' \u20BA'}
+                </Text>{' '}
                 • 1 EUR ={' '}
                 <Text style={{ fontWeight: '900' }}>
-                  {(fx.EURTRY || fx.USDTRY * 0.9 || USD_DEFAULT * 0.9).toFixed(2)} ?
+                  {(fx.EURTRY || fx.USDTRY * 0.9 || USD_DEFAULT * 0.9).toFixed(2)}
+                  {' \u20BA'}
                 </Text>
                 {fx.provider ? ` • ${fx.provider}` : ''}
               </Text>
@@ -6209,7 +6219,7 @@ export default function Root() {
                 // 1?? Yeni çizgi roman objesini oluştur (henüz ID vermeden)
                 const newComic = {
                   ...form,
-                  id: Date.now().toString(),
+                  id: form?.id || Date.now().toString(),
                   createdAt: nowTs(),
                   updatedAt: nowTs(),
                 };
@@ -6791,7 +6801,33 @@ export default function Root() {
           setLanguage={setLanguage}
           sentry={SentryService}
           resetAllData={resetAllData}
+          onOpenHelp={() => {
+            closeMenu();
+            closeAllOverlays();
+            navSetView('help');
+          }}
           Button={Button}
+        />
+      )}
+
+      {view === 'help' && (
+        <HelpScreen
+          theme={theme}
+          renderPageHeader={renderPageHeader}
+          pageScrollStyle={pageScrollStyle}
+          pageContentStyle={pageContentStyle}
+          onBack={() => {
+            if (!navGoBack())
+              setView(
+                collectionType === 'modelcars'
+                  ? 'modelcars_home'
+                  : isComics
+                    ? 'library'
+                    : isManga
+                      ? 'manga_home'
+                      : 'figures_home'
+              );
+          }}
         />
       )}
 

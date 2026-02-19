@@ -330,6 +330,8 @@ export default function ComicDetails({
           return getPrintingLabel(it.printing);
         case 'distribution':
           return it.distribution;
+        case 'signed':
+          return it.signed === 'yes' ? t('common.yes') : '';
         case 'encapsulation':
           return it.encapsulation;
         case 'grade':
