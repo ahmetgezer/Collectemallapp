@@ -1,10 +1,13 @@
 {
+  "cli": {
+    "appVersionSource": "remote"
+  },
   "build": {
     "free": {
       "releaseChannel": "production",
       "distribution": "internal",
       "android": {
-        "buildType": "apk"
+        "gradleCommand": ":app:assembleFreeRelease"
       },
       "env": {
         "APP_VARIANT": "free",
@@ -15,7 +18,31 @@
       "releaseChannel": "production",
       "distribution": "internal",
       "android": {
-        "buildType": "apk"
+        "gradleCommand": ":app:assembleProRelease"
+      },
+      "env": {
+        "APP_VARIANT": "pro",
+        "ADS_ENABLED": "false"
+      }
+    },
+    "free-store": {
+      "releaseChannel": "production",
+      "distribution": "store",
+      "autoIncrement": true,
+      "android": {
+        "gradleCommand": ":app:bundleFreeRelease"
+      },
+      "env": {
+        "APP_VARIANT": "free",
+        "ADS_ENABLED": "true"
+      }
+    },
+    "pro-store": {
+      "releaseChannel": "production",
+      "distribution": "store",
+      "autoIncrement": true,
+      "android": {
+        "gradleCommand": ":app:bundleProRelease"
       },
       "env": {
         "APP_VARIANT": "pro",

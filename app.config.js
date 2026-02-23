@@ -37,6 +37,13 @@ module.exports = ({ config }) => {
     RECOMMENDATION_ADS_URL:
       process.env.RECOMMENDATION_ADS_URL || process.env.EXPO_PUBLIC_RECOMMENDATION_ADS_URL || '',
     LIBRARY_ADS_URL: process.env.LIBRARY_ADS_URL || process.env.EXPO_PUBLIC_LIBRARY_ADS_URL || '',
+    APP_VARIANT: process.env.APP_VARIANT || process.env.EXPO_PUBLIC_APP_VARIANT || 'free',
+    ADS_ENABLED:
+      process.env.ADS_ENABLED ||
+      process.env.EXPO_PUBLIC_ADS_ENABLED ||
+      ((process.env.APP_VARIANT || process.env.EXPO_PUBLIC_APP_VARIANT) === 'pro'
+        ? 'false'
+        : 'true'),
   };
 
   const extra = {

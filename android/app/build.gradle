@@ -90,13 +90,23 @@ android {
 
     namespace 'com.anonymous.celapp'
     defaultConfig {
-        applicationId 'com.anonymous.celapp'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 10205
         versionName "1.2.0"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
+    }
+    flavorDimensions "tier"
+    productFlavors {
+        free {
+            dimension "tier"
+            applicationId "com.anonymous.celapp"
+        }
+        pro {
+            dimension "tier"
+            applicationId "com.anonymous.celapp.pro"
+        }
     }
     signingConfigs {
         debug {

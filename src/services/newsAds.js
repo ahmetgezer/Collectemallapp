@@ -43,6 +43,36 @@ const cachedLibraryAtByKey = {};
 let cachedConfig = null;
 let cachedConfigAt = 0;
 
+function parseBooleanFlag(value, fallback = true) {
+  if (typeof value === 'boolean') return value;
+  if (typeof value !== 'string') return fallback;
+  const v = value.trim().toLowerCase();
+  if (v === '1' || v === 'true' || v === 'yes' || v === 'on') return true;
+  if (v === '0' || v === 'false' || v === 'no' || v === 'off') return false;
+  return fallback;
+}
+
+function areAdsEnabled() {
+  const extraFlag =
+    Constants?.expoConfig?.extra?.ADS_ENABLED ??
+    Constants?.manifest?.extra?.ADS_ENABLED ??
+    process.env.EXPO_PUBLIC_ADS_ENABLED ??
+    process.env.ADS_ENABLED;
+
+  const variant = String(
+    Constants?.expoConfig?.extra?.APP_VARIANT ??
+      Constants?.manifest?.extra?.APP_VARIANT ??
+      process.env.EXPO_PUBLIC_APP_VARIANT ??
+      process.env.APP_VARIANT ??
+      ''
+  )
+    .trim()
+    .toLowerCase();
+
+  if (variant === 'pro') return false;
+  return parseBooleanFlag(extraFlag, true);
+}
+
 function getAdsUrl() {
   return (
     Constants?.expoConfig?.extra?.NEWS_ADS_URL ||
@@ -169,6 +199,8 @@ function getSlotItems(config, collectionType, slotKey, defaults, prefix) {
 }
 
 export async function getNewsAds(collectionType) {
+  if (!areAdsEnabled()) return [];
+
   const now = Date.now();
   const cacheKey = getCacheKey(collectionType);
   if (cachedNewsAdsByKey[cacheKey] && now - cachedNewsAtByKey[cacheKey] < CACHE_TTL) {
@@ -220,6 +252,8 @@ export async function getNewsAds(collectionType) {
 }
 
 export async function getRecommendationAds(collectionType) {
+  if (!areAdsEnabled()) return [];
+
   const now = Date.now();
   const cacheKey = getCacheKey(collectionType);
   if (
@@ -276,6 +310,8 @@ export async function getRecommendationAds(collectionType) {
 }
 
 export async function getLibraryAds(collectionType) {
+  if (!areAdsEnabled()) return [];
+
   const now = Date.now();
   const cacheKey = getCacheKey(collectionType);
   if (cachedLibraryAdsByKey[cacheKey] && now - cachedLibraryAtByKey[cacheKey] < CACHE_TTL) {
@@ -332,6 +368,8 @@ export async function getLibraryAds(collectionType) {
 }
 
 export async function getRecommendationAdOnce(collectionType) {
+  if (!areAdsEnabled()) return null;
+
   const cacheKey = getCacheKey(collectionType);
   if (recommendationShownByKey[cacheKey]) return null;
   const ads = await getRecommendationAds(collectionType);
