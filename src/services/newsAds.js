@@ -42,6 +42,16 @@ const cachedLibraryAdsByKey = {};
 const cachedLibraryAtByKey = {};
 let cachedConfig = null;
 let cachedConfigAt = 0;
+const REQUEST_CACHE_BUST_BUCKET_MS = 60 * 1000;
+let premiumAdsOverride = null;
+
+export function setAdsPremiumOverride(value) {
+  if (value === null || value === undefined) {
+    premiumAdsOverride = null;
+    return;
+  }
+  premiumAdsOverride = value === true;
+}
 
 function parseBooleanFlag(value, fallback = true) {
   if (typeof value === 'boolean') return value;
@@ -53,6 +63,8 @@ function parseBooleanFlag(value, fallback = true) {
 }
 
 function areAdsEnabled() {
+  if (premiumAdsOverride === true) return false;
+
   const extraFlag =
     Constants?.expoConfig?.extra?.ADS_ENABLED ??
     Constants?.manifest?.extra?.ADS_ENABLED ??
@@ -127,7 +139,32 @@ async function fetchWithTimeout(url, { ms = 7000 } = {}) {
   }
 }
 
-function normalizeItems(items, prefix) {
+function addQueryParam(url, key, value) {
+  if (!url || typeof url !== 'string') return url;
+  if (value === undefined || value === null || value === '') return url;
+
+  try {
+    const u = new URL(url);
+    u.searchParams.set(key, String(value));
+    return u.toString();
+  } catch {
+    const separator = url.includes('?') ? '&' : '?';
+    return `${url}${separator}${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`;
+  }
+}
+
+function buildCacheBustedUrl(url) {
+  const bucket = Math.floor(Date.now() / REQUEST_CACHE_BUST_BUCKET_MS);
+  return addQueryParam(url, 'cb', bucket);
+}
+
+function withImageVersion(image, versionToken) {
+  const isRemoteImage = typeof image === 'string' && /^https?:\/\//i.test(image);
+  if (!isRemoteImage) return image;
+  return addQueryParam(image, 'v', versionToken);
+}
+
+function normalizeItems(items, prefix, { configVersion, slotVersion } = {}) {
   if (!Array.isArray(items) || !items.length) return [];
   return items.map((item, idx) => ({
     id: item.id || `${prefix}-${idx}`,
@@ -139,7 +176,10 @@ function normalizeItems(items, prefix) {
     link: item.link,
     ctaText: item.ctaText,
     ctaTextKey: item.ctaTextKey,
-    image: item.image || item.imageUrl || item.thumbnail || item.thumb || null,
+    image: withImageVersion(
+      item.image || item.imageUrl || item.thumbnail || item.thumb || null,
+      item.imageVersion || slotVersion || configVersion || null
+    ),
     sponsored: true,
   }));
 }
@@ -159,7 +199,7 @@ async function getUnifiedAdsConfig() {
   }
 
   try {
-    const res = await fetchWithTimeout(url, { ms: 7000 });
+    const res = await fetchWithTimeout(buildCacheBustedUrl(url), { ms: 7000 });
     if (__DEV__) {
       console.log('[ads] unified fetch status:', res.status);
     }
@@ -194,7 +234,9 @@ function getSlotItems(config, collectionType, slotKey, defaults, prefix) {
       : null;
   const slot = typedSlot || config?.[slotKey] || (slotKey === 'list' ? config?.library : null);
   if (slot && slot.enabled === false) return [];
-  const items = normalizeItems(slot?.items, prefix);
+  const configVersion = config?.version || config?.updatedAt || null;
+  const slotVersion = slot?.version || null;
+  const items = normalizeItems(slot?.items, prefix, { configVersion, slotVersion });
   return items.length ? items : defaults;
 }
 
@@ -228,17 +270,21 @@ export async function getNewsAds(collectionType) {
   }
 
   try {
-    const res = await fetchWithTimeout(url, { ms: 7000 });
+    const res = await fetchWithTimeout(buildCacheBustedUrl(url), { ms: 7000 });
     if (!res.ok) throw new Error('ads fetch failed');
     const json = await res.json();
     const items = Array.isArray(json?.items) ? json.items : [];
+    const configVersion = json?.version || json?.updatedAt || null;
     cachedNewsAdsByKey[cacheKey] = items.length
       ? items.map((item, idx) => ({
           id: item.id || `sponsor-${idx}`,
           title: item.title,
           subtitle: item.subtitle,
           link: item.link,
-          image: item.image || item.imageUrl || item.thumbnail || item.thumb || null,
+          image: withImageVersion(
+            item.image || item.imageUrl || item.thumbnail || item.thumb || null,
+            item.imageVersion || configVersion
+          ),
           sponsored: true,
         }))
       : [DEFAULT_AD];
@@ -284,10 +330,11 @@ export async function getRecommendationAds(collectionType) {
   }
 
   try {
-    const res = await fetchWithTimeout(url, { ms: 7000 });
+    const res = await fetchWithTimeout(buildCacheBustedUrl(url), { ms: 7000 });
     if (!res.ok) throw new Error('ads fetch failed');
     const json = await res.json();
     const items = Array.isArray(json?.items) ? json.items : [];
+    const configVersion = json?.version || json?.updatedAt || null;
     cachedRecommendationAdsByKey[cacheKey] = items.length
       ? items.map((item, idx) => ({
           id: item.id || `recommendation-${idx}`,
@@ -296,7 +343,10 @@ export async function getRecommendationAds(collectionType) {
           link: item.link,
           ctaText: item.ctaText,
           ctaTextKey: item.ctaTextKey,
-          image: item.image || item.imageUrl || item.thumbnail || item.thumb || null,
+          image: withImageVersion(
+            item.image || item.imageUrl || item.thumbnail || item.thumb || null,
+            item.imageVersion || configVersion
+          ),
           sponsored: true,
         }))
       : [DEFAULT_RECOMMENDATION_AD];
@@ -342,10 +392,11 @@ export async function getLibraryAds(collectionType) {
   }
 
   try {
-    const res = await fetchWithTimeout(url, { ms: 7000 });
+    const res = await fetchWithTimeout(buildCacheBustedUrl(url), { ms: 7000 });
     if (!res.ok) throw new Error('ads fetch failed');
     const json = await res.json();
     const items = Array.isArray(json?.items) ? json.items : [];
+    const configVersion = json?.version || json?.updatedAt || null;
     cachedLibraryAdsByKey[cacheKey] = items.length
       ? items.map((item, idx) => ({
           id: item.id || `library-${idx}`,
@@ -354,7 +405,10 @@ export async function getLibraryAds(collectionType) {
           link: item.link,
           ctaText: item.ctaText,
           ctaTextKey: item.ctaTextKey,
-          image: item.image || item.imageUrl || item.thumbnail || item.thumb || null,
+          image: withImageVersion(
+            item.image || item.imageUrl || item.thumbnail || item.thumb || null,
+            item.imageVersion || configVersion
+          ),
           sponsored: true,
         }))
       : [DEFAULT_LIBRARY_AD];

@@ -1,0 +1,100 @@
+{
+  "project_info": {
+    "project_number": "450530747972",
+    "project_id": "collect-em-all-4602938",
+    "storage_bucket": "collect-em-all-4602938.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:450530747972:android:8dd5985388e5a86e9e3e11",
+        "android_client_info": {
+          "package_name": "com.anonymous.celapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "450530747972-3gbadg4oe5e73f5q20mes6nbka9crtid.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.anonymous.celapp",
+            "certificate_hash": "fa824d83cda429ca210c11e0d6f5e455e4a8f530"
+          }
+        },
+        {
+          "client_id": "450530747972-cp5e7f6pispma3vmsomlga021re1jogo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.anonymous.celapp",
+            "certificate_hash": "19309e6488d9b309a48977d21ea7ea0848ab76b5"
+          }
+        },
+        {
+          "client_id": "450530747972-pd0nu6soa9aj3rkjsdo2nonk95urf28r.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAtrbQ6tMmWBhkqu3eufWCGzhb0XvPv5ZU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "450530747972-pd0nu6soa9aj3rkjsdo2nonk95urf28r.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:450530747972:android:447ba714f354da639e3e11",
+        "android_client_info": {
+          "package_name": "com.anonymous.celapp.pro"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "450530747972-6lp58aqdusi3vm51i8k1diu9gv03s89k.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.anonymous.celapp.pro",
+            "certificate_hash": "19309e6488d9b309a48977d21ea7ea0848ab76b5"
+          }
+        },
+        {
+          "client_id": "450530747972-gqsohui20pii1aar15qou49sp7abhja8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.anonymous.celapp.pro",
+            "certificate_hash": "fa824d83cda429ca210c11e0d6f5e455e4a8f530"
+          }
+        },
+        {
+          "client_id": "450530747972-pd0nu6soa9aj3rkjsdo2nonk95urf28r.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAtrbQ6tMmWBhkqu3eufWCGzhb0XvPv5ZU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "450530747972-pd0nu6soa9aj3rkjsdo2nonk95urf28r.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

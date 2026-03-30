@@ -137,11 +137,17 @@ import { useFirebaseCloudSync } from './src/hooks/useFirebaseCloudSync';
 import { useGoogleDriveBackup } from './src/hooks/useGoogleDriveBackup';
 import { useConfirmModal } from './src/hooks/useConfirmModal';
 import { useOverlayStack } from './src/hooks/useOverlayStack';
+import { usePremiumAccess } from './src/hooks/usePremiumAccess';
 import { useSponsoredAds } from './src/hooks/useSponsoredAds';
 import { useRootNavigation } from './src/hooks/useRootNavigation';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore/lite';
 import { getFirebaseAuth, getFirebaseDb } from './src/firebase';
 import { getUserProfile, isUserProfileComplete } from './src/services/userProfile';
+import {
+  isAuthEmailApiEnabled,
+  resolveAuthEmailLocale,
+  sendVerificationEmailWithApi,
+} from './src/services/authEmailApi';
 
 // Türkçe karakter desteği için global ayarlar
 if (Text.defaultProps == null) {
@@ -272,6 +278,7 @@ export default function Root() {
   const [userProfile, setUserProfile] = useState(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [accountReadyUid, setAccountReadyUid] = useState(null);
+  const [cloudQuickSummary, setCloudQuickSummary] = useState(null);
   const [isOffline, setIsOffline] = useState(false);
   const [networkReady, setNetworkReady] = useState(false);
 
@@ -317,6 +324,154 @@ export default function Root() {
     },
     [isOffline, t]
   );
+
+  useEffect(() => {
+    const Notifications = getNotificationsModule();
+    if (!Notifications) return undefined;
+
+    // Show incoming notifications while app is in foreground.
+    if (typeof Notifications.setNotificationHandler === 'function') {
+      Notifications.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowAlert: true,
+          shouldPlaySound: true,
+          shouldSetBadge: false,
+        }),
+      });
+    }
+
+    // Ensure Android channel exists for remote notifications.
+    if (
+      Platform.OS === 'android' &&
+      typeof Notifications.setNotificationChannelAsync === 'function' &&
+      Notifications.AndroidImportance
+    ) {
+      Notifications.setNotificationChannelAsync('default', {
+        name: "Collect 'Em All",
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#5C8DFF',
+      }).catch(() => {});
+    }
+
+    let responseSub;
+    if (typeof Notifications.addNotificationResponseReceivedListener === 'function') {
+      responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
+        const deeplink = response?.notification?.request?.content?.data?.deeplink;
+        if (deeplink) {
+          Linking.openURL(String(deeplink)).catch(() => {});
+        }
+      });
+    }
+
+    return () => {
+      if (responseSub?.remove) responseSub.remove();
+    };
+  }, []);
+
+  const registerRemotePushToken = useCallback(async (options = {}) => {
+    try {
+      if (Platform.OS === 'web') return;
+      if (!cloudConnected || !cloud?.user?.uid) return;
+      const registerUrl = String(Env.PUSH_REGISTER_URL || '').trim();
+      if (!registerUrl) return;
+      const shouldRequestPermission = !!options?.requestPermission;
+
+      const Notifications = getNotificationsModule();
+      if (
+        !Notifications?.getPermissionsAsync ||
+        !Notifications?.getExpoPushTokenAsync ||
+        !Notifications?.requestPermissionsAsync
+      ) {
+        return;
+      }
+
+      let permission = await Notifications.getPermissionsAsync();
+      if (permission?.status !== 'granted' && shouldRequestPermission) {
+        permission = await Notifications.requestPermissionsAsync();
+      }
+      if (permission?.status !== 'granted') {
+        return;
+      }
+
+      const projectId = String(Env.EAS_PROJECT_ID || '').trim();
+      const tokenResp = await Notifications.getExpoPushTokenAsync(
+        projectId ? { projectId } : undefined
+      );
+      const token = String(tokenResp?.data || '').trim();
+      if (!token || !token.startsWith('ExponentPushToken[')) return;
+
+      const uid = String(cloud?.user?.uid || '').trim();
+      if (!uid) return;
+
+      const cacheKey = `push.registered.${uid}`;
+      const cached = await storage.get(cacheKey, null);
+      const now = Date.now();
+      const REGISTER_TTL_MS = 24 * 60 * 60 * 1000;
+      if (cached?.token === token && now - Number(cached?.at || 0) < REGISTER_TTL_MS) return;
+
+      const body = {
+        token,
+        uid,
+        email: String(cloud?.user?.email || '').trim(),
+        platform: Platform.OS,
+        appVariant: String(Env.APP_VARIANT || 'free').toLowerCase(),
+        lastSeenAt: new Date().toISOString(),
+      };
+      const headers = { 'Content-Type': 'application/json' };
+      const registerKey = String(Env.PUSH_REGISTER_KEY || '').trim();
+      if (registerKey) headers['x-register-key'] = registerKey;
+
+      const ctrl = new AbortController();
+      const timeout = setTimeout(() => ctrl.abort(), 7000);
+      try {
+        const res = await fetch(registerUrl, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+          signal: ctrl.signal,
+        });
+        if (!res.ok) {
+          if (__DEV__) console.log('[push] register http error:', res.status);
+          return;
+        }
+      } finally {
+        clearTimeout(timeout);
+      }
+
+      await storage.set(cacheKey, { token, at: now });
+      if (__DEV__) console.log('[push] token registered');
+    } catch (e) {
+      if (__DEV__) console.log('[push] register failed:', e?.message || e);
+    }
+  }, [cloudConnected, cloud?.user?.email, cloud?.user?.uid]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        if (Platform.OS === 'web') return;
+        if (!cloudConnected || !cloud?.user?.uid) return;
+        const uid = String(cloud?.user?.uid || '').trim();
+        if (!uid) return;
+        const promptKey = `push.permission.prompted.${uid}`;
+        const promptedBefore = !!(await storage.get(promptKey, false));
+
+        if (!promptedBefore) {
+          await registerRemotePushToken({ requestPermission: true });
+          if (!cancelled) await storage.set(promptKey, true);
+          return;
+        }
+
+        await registerRemotePushToken({ requestPermission: false });
+      } catch (e) {
+        if (__DEV__) console.log('[push] init failed:', e?.message || e);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudConnected, cloud?.user?.uid, registerRemotePushToken]);
 
   useEffect(() => {
     let cancelled = false;
@@ -465,6 +620,48 @@ export default function Root() {
     updateCloudStatus,
   ]);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      const uid = cloud?.user?.uid || null;
+      if (!cloudConnected || !uid || accountReadyUid !== uid) {
+        if (!cancelled) setCloudQuickSummary(null);
+        return;
+      }
+
+      setCloudQuickSummary(null);
+
+      const cacheKey = `cloud.quickSummary.${uid}`;
+      let cached = null;
+      try {
+        cached = await storage.get(cacheKey, null);
+        if (!cancelled && cached && typeof cached === 'object') {
+          setCloudQuickSummary(cached);
+        }
+      } catch {}
+
+      const remote = await cloud?.getQuickSummary?.({ silent: true });
+      if (cancelled) return;
+
+      if (remote && typeof remote === 'object') {
+        setCloudQuickSummary(remote);
+        try {
+          await storage.set(cacheKey, remote);
+        } catch {}
+        return;
+      }
+
+      if (!cached) {
+        setCloudQuickSummary(null);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [accountReadyUid, cloud?.getQuickSummary, cloud?.user?.uid, cloudConnected]);
+
   // Profile (optional, local-first; synced when cloud sync is enabled)
   const [profileName, setProfileName] = useState('');
   const [profileNameModalOpen, setProfileNameModalOpen] = useState(false);
@@ -570,6 +767,7 @@ export default function Root() {
 
     setProfileName('');
     setProfileNameDraft('');
+    setCloudQuickSummary(null);
     setCollectionType(null);
     setRequireCollectionSelect(true);
     setView('chooseType');
@@ -681,7 +879,10 @@ export default function Root() {
       const user = cloud?.user;
       const isEmailProvider = !!user?.providerData?.find((p) => p.providerId === 'password');
       if (isEmailProvider && user && user.emailVerified === false) {
-        setView('email_verify_required');
+        await cloud?.disconnect?.();
+        setAccountMode('signin');
+        setRequireCollectionSelect(false);
+        setView('account_gate');
         return;
       }
 
@@ -771,9 +972,10 @@ export default function Root() {
     lastAuthUidRef.current = null;
     didShowChooseTypeAfterConnectRef.current = false;
     setAccountReadyUid(null);
+    setCloudQuickSummary(null);
     setRequireCollectionSelect(false);
   }, [cloudConnected]);
-  // Profil adı modalı (ilk girişte veya eksikse) ve email doğrulama ekranı
+  // Profil adı modalı (ilk girişte veya eksikse)
   if (!overrideScreen && profileNameModalOpen) {
     overrideScreen = (
       <SafeAreaView
@@ -886,56 +1088,6 @@ export default function Root() {
           setView('account_gate');
         }}
       />
-    );
-  }
-
-  if (!overrideScreen && view === 'email_verify_required') {
-    const user = cloud?.user;
-    overrideScreen = (
-      <SafeAreaView
-        style={{
-          flex: 1,
-          justifyContent: 'center',
-          alignItems: 'center',
-          backgroundColor: theme.bg,
-        }}
-      >
-        <Text style={{ color: theme.text, fontSize: 22, fontWeight: '900', marginBottom: 16 }}>
-          E-posta Doğrulama Gerekli
-        </Text>
-        <Text style={{ color: theme.sub, fontSize: 16, textAlign: 'center', marginBottom: 24 }}>
-          Hesabınızı kullanabilmek için e-posta adresinizi doğrulamanız gerekmektedir.
-        </Text>
-        <Text style={{ color: theme.text, fontSize: 15, marginBottom: 16 }}>{user?.email}</Text>
-        <Button
-          title="Doğrulama E-postası Gönder"
-          onPress={async () => {
-            try {
-              const auth = getFirebaseAuth?.();
-              const currentUser = auth?.currentUser || user;
-              if (!currentUser) throw new Error('No user');
-              await firebaseSendEmailVerification(currentUser);
-              alertInfo(
-                t('account.emailVerification.sentTitle'),
-                t('account.emailVerification.sentBody')
-              );
-            } catch (e) {
-              alertImportant(t('common.error'), String(e?.message || e));
-            }
-          }}
-          color={theme.primary}
-        />
-        <View style={{ height: 16 }} />
-        <Button
-          title="Çıkış Yap"
-          onPress={async () => {
-            await cloud?.disconnect?.();
-            setView('account_gate');
-          }}
-          color={theme.line}
-          textColor={theme.text}
-        />
-      </SafeAreaView>
     );
   }
 
@@ -1977,6 +2129,7 @@ export default function Root() {
   const [showRecommendations, setShowRecommendations] = useState(false);
   const [recommendationPending, setRecommendationPending] = useState(false);
   const [recommendationData, setRecommendationData] = useState([]);
+  const premiumAccess = usePremiumAccess();
 
   const { openConfirm, confirmModalProps } = useConfirmModal();
   const confirmModal = confirmModalProps ? (
@@ -1999,6 +2152,7 @@ export default function Root() {
     viewModeFigures,
     viewModeModelCars,
     viewModeManga,
+    adsSuppressed: premiumAccess.isPremium,
   });
 
   // Smart Duplicate Detection states
@@ -3858,8 +4012,11 @@ export default function Root() {
   );
   const comicsListData = React.useMemo(() => {
     if (!showLibraryAdComics) return comicsFinal;
+    if (!newsEnabled) {
+      return insertLibraryAds(comicsFinal, libraryAd, { positions: [5, 15] });
+    }
     return insertLibraryAds(comicsFinal, libraryAd);
-  }, [comicsFinal, showLibraryAdComics, libraryAd]);
+  }, [comicsFinal, showLibraryAdComics, libraryAd, newsEnabled]);
 
   const figuresFinal = React.useMemo(
     () => [...figuresFiltered].sort(sorters[sortKey] || sorters.date_desc),
@@ -3867,8 +4024,11 @@ export default function Root() {
   );
   const figuresListData = React.useMemo(() => {
     if (!showLibraryAdFigures) return figuresFinal;
+    if (!figNewsEnabled) {
+      return insertLibraryAds(figuresFinal, libraryAd, { positions: [5, 15] });
+    }
     return insertLibraryAds(figuresFinal, libraryAd);
-  }, [figuresFinal, showLibraryAdFigures, libraryAd]);
+  }, [figuresFinal, showLibraryAdFigures, libraryAd, figNewsEnabled]);
 
   // Model Cars filtreleme
   const modelCarsFiltered = React.useMemo(
@@ -3940,8 +4100,11 @@ export default function Root() {
   );
   const modelCarsListData = React.useMemo(() => {
     if (!showLibraryAdModelCars) return modelCarsFinal;
+    if (!modelCarsNewsEnabled) {
+      return insertLibraryAds(modelCarsFinal, libraryAd, { positions: [5, 15] });
+    }
     return insertLibraryAds(modelCarsFinal, libraryAd);
-  }, [modelCarsFinal, showLibraryAdModelCars, libraryAd]);
+  }, [modelCarsFinal, showLibraryAdModelCars, libraryAd, modelCarsNewsEnabled]);
 
   /* ---------- Import / Export / Snapshots ---------- */
   /* moved to useRootImportExport()
@@ -4731,7 +4894,17 @@ export default function Root() {
           try {
             const user = cloud?.user;
             if (!user) throw new Error('No user');
-            await firebaseSendEmailVerification(user);
+            if (isAuthEmailApiEnabled()) {
+              const result = await sendVerificationEmailWithApi({
+                user,
+                locale: resolveAuthEmailLocale(i18n?.language),
+              });
+              if (!result?.ok) {
+                throw new Error(String(result?.error || 'Custom verification email request failed'));
+              }
+            } else {
+              await firebaseSendEmailVerification(user);
+            }
             alertInfo(
               t('account.emailVerification.sentTitle'),
               t('account.emailVerification.sentBody')
@@ -4747,6 +4920,56 @@ export default function Root() {
           } catch (e) {
             alertImportant(t('common.error'), String(e?.message || e));
           }
+        }}
+        premiumEnabled={premiumAccess.isPremium}
+        premiumBusy={premiumAccess.purchasePending}
+        premiumPriceLabel={premiumAccess.premiumPriceLabel}
+        onUpgradeToPremium={async () => {
+          const result = await premiumAccess.purchasePremium();
+          if (result?.status === 'already_premium') {
+            alertInfo(t('premium.activeLabel'), t('premium.activeSubtitle'));
+            return;
+          }
+          if (result?.status === 'started') {
+            alertInfo(t('premium.purchaseStartedTitle'), t('premium.purchaseStartedBody'));
+            return;
+          }
+          if (result?.status === 'user_cancelled') {
+            return;
+          }
+          if (result?.status === 'missing_product_id') {
+            alertImportant(t('common.error'), t('premium.missingProductId'));
+            return;
+          }
+          if (result?.status === 'iap_not_ready') {
+            alertImportant(t('common.error'), t('premium.storeNotReady'));
+            return;
+          }
+          if (result?.status === 'unsupported_platform') {
+            alertImportant(t('common.error'), t('premium.unsupportedPlatform'));
+            return;
+          }
+          alertImportant(t('common.error'), result?.message || premiumAccess.lastError || '');
+        }}
+        onRestorePremium={async () => {
+          const result = await premiumAccess.restorePremium();
+          if (result?.status === 'restored') {
+            alertInfo(t('premium.restoreSuccessTitle'), t('premium.restoreSuccessBody'));
+            return;
+          }
+          if (result?.status === 'not_found') {
+            alertInfo(t('premium.restoreNotFoundTitle'), t('premium.restoreNotFoundBody'));
+            return;
+          }
+          if (result?.status === 'iap_not_ready') {
+            alertImportant(t('common.error'), t('premium.storeNotReady'));
+            return;
+          }
+          if (result?.status === 'unsupported_platform') {
+            alertImportant(t('common.error'), t('premium.unsupportedPlatform'));
+            return;
+          }
+          alertImportant(t('common.error'), result?.message || premiumAccess.lastError || '');
         }}
         language={i18n.language}
         themePref={pref}
@@ -4790,8 +5013,7 @@ export default function Root() {
     view !== 'onboarding' &&
     view !== 'account_gate' &&
     view !== 'account_form' &&
-    view !== 'lock' &&
-    view !== 'email_verify_required';
+    view !== 'lock';
 
   const mustChooseType =
     chooseTypeAllowed && (view === 'chooseType' || requireCollectionSelect || !collectionType);
@@ -4811,6 +5033,7 @@ export default function Root() {
             profileName={profileName}
             cloudConnected={cloudConnected}
             cloudCtaDismissed={cloudCtaDismissed}
+            quickSummary={cloudQuickSummary}
             onDismissCloudCta={async () => {
               setCloudCtaDismissed(true);
               await storage.set('ui.cloudCta.dismissed', true);
@@ -4984,6 +5207,72 @@ export default function Root() {
     );
   }
 
+  const completeSignedInFlow = async () => {
+    const newSettings = { ...settings, autoCloudSync: true };
+    setSettings(newSettings);
+    initialRouteSetRef.current = true;
+    setRequireCollectionSelect(true);
+    setView('chooseType');
+    await storage.set('settings', newSettings);
+    await storage.set('onboarding.done', true);
+    return true;
+  };
+
+  const getAuthUser = () => {
+    const auth = getFirebaseAuth?.();
+    return auth?.currentUser || cloud?.user || null;
+  };
+
+  const isPasswordProviderUser = (user) =>
+    !!user?.providerData?.some((provider) => provider?.providerId === 'password');
+
+  const enforceVerifiedEmail = async ({ sendVerificationMail = false } = {}) => {
+    const auth = getFirebaseAuth?.();
+    const user = auth?.currentUser || cloud?.user || null;
+    if (!user || !isPasswordProviderUser(user)) return false;
+    try {
+      await user?.reload?.();
+    } catch {}
+    const refreshed = auth?.currentUser || user;
+    if (refreshed?.emailVerified !== false) return false;
+
+    try {
+      if (sendVerificationMail) {
+        if (isAuthEmailApiEnabled()) {
+          const result = await sendVerificationEmailWithApi({
+            user: refreshed,
+            locale: resolveAuthEmailLocale(i18n?.language),
+          });
+          if (!result?.ok) {
+            // Fallback to Firebase built-in email sending if custom API is temporarily unreachable.
+            await firebaseSendEmailVerification(refreshed);
+          }
+        } else {
+          await firebaseSendEmailVerification(refreshed);
+        }
+        alertInfo(
+          t('account.emailVerification.sentTitle'),
+          t('account.emailVerification.postSignupBody')
+        );
+      } else {
+        alertImportant(
+          t('account.emailVerification.requiredTitle'),
+          t('account.emailVerification.requiredBody')
+        );
+      }
+    } catch (e) {
+      if (sendVerificationMail) {
+        alertImportant(t('common.error'), String(e?.message || e));
+      }
+    }
+
+    await cloud?.disconnect?.();
+    setAccountMode('signin');
+    setRequireCollectionSelect(false);
+    setView('account_gate');
+    return true;
+  };
+
   if (!cloudConnected) {
     if (view === 'account_form') {
       return (
@@ -5034,14 +5323,9 @@ export default function Root() {
           onSignInEmail={async ({ email, password }) => {
             const ok = await cloud?.signInEmail?.({ email, password });
             if (!ok) return false;
-            const newSettings = { ...settings, autoCloudSync: true };
-            setSettings(newSettings);
-            initialRouteSetRef.current = true;
-            setRequireCollectionSelect(true);
-            setView('chooseType');
-            await storage.set('settings', newSettings);
-            await storage.set('onboarding.done', true);
-            return true;
+            const needsVerification = await enforceVerifiedEmail();
+            if (needsVerification) return false;
+            return completeSignedInFlow();
           }}
           onSignUpEmail={async ({ email, password, fullName }) => {
             const ok = await cloud?.signUpEmail?.({ email, password });
@@ -5052,14 +5336,15 @@ export default function Root() {
               setProfileNameDraft(display);
               await storage.set('profile.name', display);
             }
-            const newSettings = { ...settings, autoCloudSync: true };
-            setSettings(newSettings);
-            initialRouteSetRef.current = true;
-            setRequireCollectionSelect(true);
-            setView('chooseType');
-            await storage.set('settings', newSettings);
-            await storage.set('onboarding.done', true);
-            return true;
+            const user = getAuthUser();
+            if (user && isPasswordProviderUser(user)) {
+              const handled = await enforceVerifiedEmail({ sendVerificationMail: true });
+              if (handled) {
+                await storage.set('onboarding.done', true);
+                return true;
+              }
+            }
+            return completeSignedInFlow();
           }}
           onResetPassword={({ email }) => cloud?.resetPassword?.({ email })}
           onSignOut={() => cloud?.disconnect?.()}
@@ -5091,14 +5376,9 @@ export default function Root() {
         onSignInEmail={async ({ email, password }) => {
           const ok = await cloud?.signInEmail?.({ email, password });
           if (!ok) return false;
-          const newSettings = { ...settings, autoCloudSync: true };
-          setSettings(newSettings);
-          initialRouteSetRef.current = true;
-          setRequireCollectionSelect(true);
-          setView('chooseType');
-          await storage.set('settings', newSettings);
-          await storage.set('onboarding.done', true);
-          return true;
+          const needsVerification = await enforceVerifiedEmail();
+          if (needsVerification) return false;
+          return completeSignedInFlow();
         }}
         onSignUpEmail={async ({ email, password, fullName }) => {
           const ok = await cloud?.signUpEmail?.({ email, password });
@@ -5109,14 +5389,15 @@ export default function Root() {
             setProfileNameDraft(display);
             await storage.set('profile.name', display);
           }
-          const newSettings = { ...settings, autoCloudSync: true };
-          setSettings(newSettings);
-          initialRouteSetRef.current = true;
-          setRequireCollectionSelect(true);
-          setView('chooseType');
-          await storage.set('settings', newSettings);
-          await storage.set('onboarding.done', true);
-          return true;
+          const user = getAuthUser();
+          if (user && isPasswordProviderUser(user)) {
+            const handled = await enforceVerifiedEmail({ sendVerificationMail: true });
+            if (handled) {
+              await storage.set('onboarding.done', true);
+              return true;
+            }
+          }
+          return completeSignedInFlow();
         }}
         onResetPassword={({ email }) => cloud?.resetPassword?.({ email })}
         onLogin={() => {
@@ -5234,114 +5515,6 @@ export default function Root() {
               onDedupe={() => {
                 closeMenu();
                 navSetView('dedupe');
-              }}
-              onOpenScanner={() => {
-                closeMenu();
-                openScanner(async (code) => {
-                  const parsed = parseScannedCode(code);
-                  if (!parsed) return alertImportant(t('scanner.codeUnreadable.title'));
-
-                  if (parsed.kind === 'isbn') {
-                    const r = await lookupByISBN(parsed.value);
-                    if (r?.found && r?.inCollection && r?.data) {
-                      setCollectionType('comics');
-                      setSelected(r.data.id || r.data.isbn);
-                      setView('detail');
-                      return;
-                    }
-                    if (r?.data) {
-                      setCollectionType('comics');
-                      setAddPrefill(r.data);
-                      setSelected(null);
-                      openWriteView('addItem');
-                      return;
-                    }
-                    alertImportant(t('scanner.notFound.title'), t('scanner.notFound.isbn.message'));
-                    return;
-                  }
-
-                  const clean = String(parsed.value || '');
-                  const norm = normalizeBarcodeDigits(clean);
-                  if (!norm) return alertImportant(t('scanner.codeUnreadable.title'));
-
-                  const getBarcode = (x) => normalizeBarcodeDigits(x?.barcode || x?.upc || '');
-                  const equalsNorm = (v) => {
-                    if (!v) return false;
-                    if (v === norm) return true;
-                    if (v === `0${norm}`) return true;
-                    if (norm.length === 13 && norm.startsWith('0') && v === norm.slice(1))
-                      return true;
-                    return false;
-                  };
-
-                  const existingCar = ensureArray(modelCars).find((x) => equalsNorm(getBarcode(x)));
-                  if (existingCar) {
-                    setCollectionType('modelcars');
-                    setSelected(existingCar.id);
-                    setView('modelcarDetail');
-                    return;
-                  }
-
-                  const existingFigure = ensureArray(figures).find((x) =>
-                    equalsNorm(getBarcode(x))
-                  );
-                  if (existingFigure) {
-                    setCollectionType('figures');
-                    setSelected(existingFigure.id);
-                    setView('figureDetail');
-                    return;
-                  }
-
-                  const r = await lookupByUPC(norm);
-                  const openAsModelCar = () => {
-                    setCollectionType('modelcars');
-                    setScannedCarData(r?.data || null);
-                    openWriteView('addModelCar');
-                  };
-                  const openAsFigure = () => {
-                    setCollectionType('figures');
-                    setScannedFigureData(r?.data || null);
-                    openWriteView('addFigure');
-                  };
-
-                  if (r?.data) {
-                    if (collectionType === 'modelcars') return openAsModelCar();
-                    if (collectionType === 'figures') return openAsFigure();
-
-                    alertCritical(
-                      t('scanner.upc.chooseType.title'),
-                      t('scanner.upc.chooseType.message'),
-                      [
-                        { text: t('common.cancel'), style: 'cancel' },
-                        { text: t('scanner.upc.chooseType.figure'), onPress: openAsFigure },
-                        { text: t('scanner.upc.chooseType.modelcar'), onPress: openAsModelCar },
-                      ]
-                    );
-                    return;
-                  }
-
-                  if (collectionType === 'modelcars') {
-                    alertCritical(t('scanner.notFound.title'), t('scanner.notFound.upc.message'), [
-                      { text: t('common.cancel'), style: 'cancel' },
-                      { text: t('scanner.notFound.addManual'), onPress: openAsModelCar },
-                    ]);
-                    return;
-                  }
-
-                  if (collectionType === 'figures') {
-                    alertCritical(t('scanner.notFound.title'), t('scanner.notFound.upc.message'), [
-                      { text: t('common.cancel'), style: 'cancel' },
-                      { text: t('scanner.notFound.addManual'), onPress: openAsFigure },
-                    ]);
-                    return;
-                  }
-
-                  alertCritical(t('scanner.notFound.title'), t('scanner.notFound.upc.message'), [
-                    { text: t('common.cancel'), style: 'cancel' },
-                    { text: t('scanner.upc.chooseType.figure'), onPress: openAsFigure },
-                    { text: t('scanner.upc.chooseType.modelcar'), onPress: openAsModelCar },
-                  ]);
-                });
               }}
               onOpenReminders={() => {
                 closeMenu();

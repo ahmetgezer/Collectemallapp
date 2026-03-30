@@ -13,6 +13,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { loadComicNewsFromFeeds } from '../services/comicNews';
 import { getNewsAds } from '../services/newsAds';
+import { loadCreatorChannelNewsItems } from '../services/youtubeChannel';
 
 const CARD_HEIGHT = 140;
 const CARD_WIDTH = 260;
@@ -32,8 +33,18 @@ export default function ComicNews({ theme }) {
   async function refresh() {
     setLoading(true);
     try {
-      const [items, adsData] = await Promise.all([loadComicNewsFromFeeds(), getNewsAds('comics')]);
-      setNews(items || []);
+      const [items, adsData, creatorItems] = await Promise.all([
+        loadComicNewsFromFeeds(),
+        getNewsAds('comics'),
+        loadCreatorChannelNewsItems(1),
+      ]);
+      const feedItems = Array.isArray(items) ? items : [];
+      const merged = [...feedItems];
+      if (Array.isArray(creatorItems) && creatorItems.length > 0) {
+        const insertIndex = merged.length >= 4 ? 4 : merged.length;
+        merged.splice(insertIndex, 0, ...creatorItems);
+      }
+      setNews(merged);
       setAds(adsData || []);
     } catch (err) {
       console.log('ComicNews error:', err);

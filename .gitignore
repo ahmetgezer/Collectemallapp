@@ -41,6 +41,7 @@ yarn-error.*
 # local env files
 .env
 .env*.local
+credentials.json
 
 # typescript
 *.tsbuildinfo
@@ -59,3 +60,17 @@ StoreTest.js
 .eas-build-*.log
 *.apk
 *.aab
+
+# Ads admin runtime backups
+ads/history/*.json
+
+# cPanel ads admin private config
+cpanel/ads-admin/config.php
+
+# Local build inspection artifacts
+tmp_aab_check/
+tmp_gradle_tasks*.txt
+.android/
+
+# Local Firebase service account key (never commit)
+collect-em-all-*-firebase-adminsdk-*.json

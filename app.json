@@ -16,21 +16,30 @@
         "CFBundleDevelopmentRegion": "tr_TR",
         "CFBundleURLTypes": [
           {
-            "CFBundleURLSchemes": ["celapp"]
+            "CFBundleURLSchemes": [
+              "celapp"
+            ]
           }
         ]
       }
     },
     "android": {
       "package": "com.anonymous.celapp",
-      "versionCode": 10205,
-      "permissions": ["CAMERA", "android.permission.CAMERA"],
+      "versionCode": 10215,
+      "permissions": [
+        "CAMERA",
+        "android.permission.CAMERA"
+      ],
       "jsEngine": "hermes"
     },
     "web": {
       "bundler": "metro"
     },
-    "plugins": ["expo-camera", "expo-web-browser"],
+    "plugins": [
+      "expo-camera",
+      "expo-web-browser",
+      "react-native-iap"
+    ],
     "extra": {
       "eas": {
         "projectId": "182a08e1-8ad3-45cd-9d04-239dd258e407"

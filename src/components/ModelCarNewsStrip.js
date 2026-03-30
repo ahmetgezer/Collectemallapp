@@ -14,6 +14,7 @@ import {
 import { useModelCars } from '../features/modelcars/hooks/useModelCars';
 import { getModelCarNews } from '../services/modelCarNews';
 import { getNewsAds } from '../services/newsAds';
+import { loadCreatorChannelNewsItems } from '../services/youtubeChannel';
 import { personalizeNews } from '../utils/newsPersonalizer';
 import { analyzeModelCarProfile } from '../utils/profileAnalyzer';
 
@@ -43,9 +44,18 @@ export default function ModelCarNewsStrip({ theme }) {
   async function refresh() {
     setLoading(true);
     try {
-      const [data, adsData] = await Promise.all([getModelCarNews(), getNewsAds('modelcars')]);
+      const [data, adsData, creatorItems] = await Promise.all([
+        getModelCarNews(),
+        getNewsAds('modelcars'),
+        loadCreatorChannelNewsItems(1),
+      ]);
       const personalized = personalizeNews(data || [], profile, personalizationKeys);
-      setNews(personalized);
+      const merged = [...personalized];
+      if (Array.isArray(creatorItems) && creatorItems.length > 0) {
+        const insertIndex = merged.length >= 4 ? 4 : merged.length;
+        merged.splice(insertIndex, 0, ...creatorItems);
+      }
+      setNews(merged);
       setAds(adsData || []);
     } catch (err) {
       setNews([]);

@@ -176,6 +176,7 @@ export default function ModelCarForm({ initial, onSave, onCancel, usdRate, theme
   });
 
   const ch = (k, v) => setF((p) => ({ ...p, [k]: v }));
+  const labelStyle = [styles.label, { color: theme.text }];
 
   const normalizeImageUrl = (value) => {
     if (!value) return '';
@@ -374,7 +375,7 @@ export default function ModelCarForm({ initial, onSave, onCancel, usdRate, theme
             />
           </View>
 
-          <Text style={styles.label}>{t('modelCarForm.fields.barcode')}</Text>
+          <Text style={labelStyle}>{t('modelCarForm.fields.barcode')}</Text>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <TextInput
               value={f.barcode}
@@ -457,7 +458,7 @@ export default function ModelCarForm({ initial, onSave, onCancel, usdRate, theme
             theme={theme}
           />
 
-          <Text style={styles.label}>{t('modelCarForm.fields.name')}</Text>
+          <Text style={labelStyle}>{t('modelCarForm.fields.name')}</Text>
           <TextInput
             value={f.name}
             onChangeText={(t) => ch('name', t)}
@@ -473,7 +474,7 @@ export default function ModelCarForm({ initial, onSave, onCancel, usdRate, theme
             ]}
           />
 
-          <Text style={styles.label}>{t('modelCarForm.fields.year')}</Text>
+          <Text style={labelStyle}>{t('modelCarForm.fields.year')}</Text>
           <TextInput
             value={f.year}
             onChangeText={(t) => ch('year', t)}
@@ -516,7 +517,7 @@ export default function ModelCarForm({ initial, onSave, onCancel, usdRate, theme
 
           <View style={{ height: 10 }} />
 
-          <Text style={styles.label}>{t('modelCarForm.fields.series')}</Text>
+          <Text style={labelStyle}>{t('modelCarForm.fields.series')}</Text>
           <TextInput
             value={f.series}
             onChangeText={(t) => ch('series', t)}
@@ -573,7 +574,7 @@ export default function ModelCarForm({ initial, onSave, onCancel, usdRate, theme
 
           <View style={{ height: 10 }} />
 
-          <Text style={styles.label}>{t('modelCarForm.fields.color')}</Text>
+          <Text style={labelStyle}>{t('modelCarForm.fields.color')}</Text>
           <TextInput
             value={f.color}
             onChangeText={(t) => ch('color', t)}
@@ -656,7 +657,7 @@ export default function ModelCarForm({ initial, onSave, onCancel, usdRate, theme
             theme={theme}
           />
 
-          <Text style={styles.label}>{t('modelCarForm.fields.notes')}</Text>
+          <Text style={labelStyle}>{t('modelCarForm.fields.notes')}</Text>
           <TextInput
             value={f.notes}
             onChangeText={(t) => ch('notes', t)}
@@ -673,7 +674,7 @@ export default function ModelCarForm({ initial, onSave, onCancel, usdRate, theme
             ]}
           />
 
-          <Text style={styles.label}>{t('modelCarForm.fields.description')}</Text>
+          <Text style={labelStyle}>{t('modelCarForm.fields.description')}</Text>
           <TextInput
             value={f.info}
             onChangeText={(t) => ch('info', t)}
@@ -690,7 +691,7 @@ export default function ModelCarForm({ initial, onSave, onCancel, usdRate, theme
             ]}
           />
 
-          <Text style={styles.label}>{t('modelCarForm.fields.tags')}</Text>
+          <Text style={labelStyle}>{t('modelCarForm.fields.tags')}</Text>
           <TextInput
             value={tagsText}
             onChangeText={applyTagsText}
@@ -707,7 +708,7 @@ export default function ModelCarForm({ initial, onSave, onCancel, usdRate, theme
             ]}
           />
 
-          <Text style={styles.label}>{t('modelCarForm.sections.priceValue')}</Text>
+          <Text style={labelStyle}>{t('modelCarForm.sections.priceValue')}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TextInput
               value={String(f.priceUSD || '')}
@@ -743,7 +744,7 @@ export default function ModelCarForm({ initial, onSave, onCancel, usdRate, theme
             />
           </View>
 
-          <Text style={styles.label}>{t('modelCarForm.sections.purchase')}</Text>
+          <Text style={labelStyle}>{t('modelCarForm.sections.purchase')}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TextInput
               value={String(f.purchaseUSD || '')}
@@ -779,7 +780,7 @@ export default function ModelCarForm({ initial, onSave, onCancel, usdRate, theme
             />
           </View>
 
-          <Text style={styles.label}>{t('modelCarForm.sections.sale')}</Text>
+          <Text style={labelStyle}>{t('modelCarForm.sections.sale')}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TextInput
               value={String(f.saleUSD || '')}

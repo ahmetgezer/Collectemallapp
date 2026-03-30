@@ -114,7 +114,10 @@ export default function AccountScreen({
         mode === 'signup'
           ? await onSignUpEmail?.({ email, password, setError })
           : await onSignInEmail?.({ email, password, setError });
-      if (ok) setPassword('');
+      if (ok) {
+        setPassword('');
+        if (mode === 'signup') setMode('signin');
+      }
     } catch (err) {
       // fallback: bilinmeyen hata
       setError(String(err?.message || err));

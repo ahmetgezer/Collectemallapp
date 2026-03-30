@@ -49,7 +49,7 @@ export const geekDark = {
   sub: '#9AA6B2',
   line: '#1E2A3A',
   primary: '#4F46E5',
-  primaryText: '#0A0F1E',
+  primaryText: '#FFFFFF',
   accent: '#F59E0B',
   danger: '#EF4444',
   success: '#22C55E',

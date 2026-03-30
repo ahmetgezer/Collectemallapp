@@ -125,7 +125,6 @@ export default function AccordionMenu(props) {
     onChangeType,
     onOpenFilters,
     onDedupe,
-    onOpenScanner,
     onOpenReminders,
     onOpenInventory,
     cloudConnected,
@@ -220,7 +219,6 @@ export default function AccordionMenu(props) {
         >
           <Row icon="🔎" label={t('menu.tools.filters')} onPress={onOpenFilters} theme={theme} />
           <Row icon="🧩" label={t('menu.tools.dedupe')} onPress={onDedupe} theme={theme} />
-          <Row icon="📷" label={t('menu.tools.scanner')} onPress={onOpenScanner} theme={theme} />
           <Row
             icon="🧰"
             label={t('menu.tools.inventory')}

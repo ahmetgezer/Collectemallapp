@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Collect 'Em All - Hesap Silme / Account Deletion</title>
+    <style>
+      :root {
+        --bg: #0a0d1c;
+        --card: #11162a;
+        --line: #243054;
+        --text: #f5f7ff;
+        --muted: #aeb9db;
+        --accent: #5f74ff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: linear-gradient(180deg, #0a0d1c, #0e1330);
+        color: var(--text);
+      }
+      .wrap {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 24px 16px 48px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px;
+        margin-top: 14px;
+      }
+      h1, h2, h3 {
+        margin: 0 0 10px 0;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      h2 {
+        font-size: 18px;
+        color: #dbe3ff;
+      }
+      h3 {
+        font-size: 15px;
+        color: #dbe3ff;
+      }
+      p, li {
+        color: var(--muted);
+        line-height: 1.55;
+      }
+      ul {
+        margin: 8px 0 0 18px;
+        padding: 0;
+      }
+      .pill {
+        display: inline-block;
+        background: rgba(95, 116, 255, 0.16);
+        border: 1px solid rgba(95, 116, 255, 0.42);
+        color: #d9e0ff;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        margin-right: 8px;
+      }
+      a {
+        color: #9cb0ff;
+      }
+      .muted {
+        color: #97a5d3;
+        font-size: 13px;
+      }
+      .sep {
+        height: 1px;
+        background: var(--line);
+        margin: 18px 0;
+      }
+      code {
+        color: #dce3ff;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>Collect 'Em All - Account Deletion</h1>
+      <p class="muted">
+        Last updated: 2026-02-25
+      </p>
+      <p>
+        This page explains how users can request account deletion for the Collect 'Em All app and
+        what data is deleted or retained.
+      </p>
+      <p>
+        Contact: <a href="mailto:hello@collectemallapp.com">hello@collectemallapp.com</a>
+      </p>
+
+      <section class="card">
+        <span class="pill">EN</span>
+        <h2>How to delete your account</h2>
+        <ol>
+          <li>Open the Collect 'Em All app and sign in to your account.</li>
+          <li>Go to <code>Profile</code>.</li>
+          <li>Tap <code>Delete Account</code>.</li>
+          <li>Confirm by tapping <code>Permanently Delete My Account</code>.</li>
+        </ol>
+        <p>
+          If your session requires recent login, the app may ask you to sign in again before
+          deletion completes.
+        </p>
+
+        <h3>Data deleted after account deletion</h3>
+        <ul>
+          <li>Account data (Firebase Authentication user)</li>
+          <li>Profile data saved in cloud</li>
+          <li>Cloud collection data (comics, manga, figures, model cars, wishlist, settings/meta)</li>
+          <li>Leaderboard-related user entry associated with your UID</li>
+        </ul>
+
+        <h3>Data that may remain</h3>
+        <ul>
+          <li>
+            Files that you exported manually (JSON/CSV/PDF) to your own device or other storage
+          </li>
+          <li>
+            Backups you saved to your own Google Drive account (you can remove them manually)
+          </li>
+          <li>Support email records sent by you (retained for support/legal purposes as needed)</li>
+        </ul>
+
+        <h3>Data retention</h3>
+        <ul>
+          <li>In-app cloud account and collection data: deleted during the deletion flow</li>
+          <li>User-managed exports/backups: retained until you delete them</li>
+        </ul>
+      </section>
+
+      <div class="sep"></div>
+
+      <section class="card">
+        <span class="pill">TR</span>
+        <h2>Hesap silme adimlari</h2>
+        <ol>
+          <li>Collect 'Em All uygulamasini acin ve hesabiniza giris yapin.</li>
+          <li><code>Profil</code> ekranina gidin.</li>
+          <li><code>Hesabi Sil</code> secenegine basin.</li>
+          <li><code>Hesabimi Kalici Olarak Sil</code> onayini verin.</li>
+        </ol>
+        <p>
+          Guvenlik nedeniyle son oturum dogrulamasi istenirse, silme isleminden once tekrar giris
+          yapmaniz gerekebilir.
+        </p>
+
+        <h3>Hesap silindiginde silinen veriler</h3>
+        <ul>
+          <li>Hesap verisi (Firebase Authentication kullanici kaydi)</li>
+          <li>Buluttaki profil verisi</li>
+          <li>Buluttaki koleksiyon verileri (cizgi roman, manga, figur, model arac, istek listesi, ayarlar/meta)</li>
+          <li>Kullanici UID'sine bagli liderlik tablosu kaydi</li>
+        </ul>
+
+        <h3>Silinmeyebilecek veriler</h3>
+        <ul>
+          <li>Kendi cihaziniza veya baska ortama disa aktardiginiz JSON/CSV/PDF dosyalari</li>
+          <li>Kendi Google Drive hesabiniza kaydettiginiz yedek dosyalari (manuel silebilirsiniz)</li>
+          <li>Size ait destek e-posta kayitlari (destek/yasal gereklilik kapsaminda gerekli sure kadar)</li>
+        </ul>
+
+        <h3>Saklama sureleri</h3>
+        <ul>
+          <li>Uygulama ici bulut hesap ve koleksiyon verileri: silme akisinda kaldirilir</li>
+          <li>Kullanici yonetimindeki disa aktarim/yedek dosyalari: siz silene kadar kalir</li>
+        </ul>
+
+        <p>
+          Iletisim: <a href="mailto:hello@collectemallapp.com">hello@collectemallapp.com</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

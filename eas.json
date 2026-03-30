@@ -1,40 +1,55 @@
 {
   "cli": {
-    "appVersionSource": "remote"
+    "appVersionSource": "local"
   },
   "build": {
     "free": {
       "releaseChannel": "production",
       "distribution": "internal",
       "android": {
-        "gradleCommand": ":app:assembleFreeRelease"
+        "gradleCommand": ":app:assembleRelease"
       },
       "env": {
         "APP_VARIANT": "free",
-        "ADS_ENABLED": "true"
+        "ADS_ENABLED": "true",
+        "PUSH_REGISTER_URL": "https://collectemallapp.com/ads-admin/push-register.php",
+        "PUSH_REGISTER_KEY": "aBeZbogGzwGAnPM0kNGbVMDphNfHHp6HeK9kEyuH8THKjJIf",
+        "EAS_PROJECT_ID": "182a08e1-8ad3-45cd-9d04-239dd258e407",
+        "IAP_PREMIUM_PRODUCT_ID": "pro_upgrade_lifetime",
+        "IAP_PREMIUM_PRODUCT_IDS": "pro_upgrade_lifetime"
       }
     },
     "pro": {
       "releaseChannel": "production",
       "distribution": "internal",
       "android": {
-        "gradleCommand": ":app:assembleProRelease"
+        "gradleCommand": ":app:assembleRelease"
       },
       "env": {
-        "APP_VARIANT": "pro",
-        "ADS_ENABLED": "false"
+        "APP_VARIANT": "free",
+        "ADS_ENABLED": "true",
+        "PUSH_REGISTER_URL": "https://collectemallapp.com/ads-admin/push-register.php",
+        "PUSH_REGISTER_KEY": "aBeZbogGzwGAnPM0kNGbVMDphNfHHp6HeK9kEyuH8THKjJIf",
+        "EAS_PROJECT_ID": "182a08e1-8ad3-45cd-9d04-239dd258e407",
+        "IAP_PREMIUM_PRODUCT_ID": "pro_upgrade_lifetime",
+        "IAP_PREMIUM_PRODUCT_IDS": "pro_upgrade_lifetime"
       }
     },
     "free-store": {
       "releaseChannel": "production",
       "distribution": "store",
-      "autoIncrement": true,
       "android": {
-        "gradleCommand": ":app:bundleFreeRelease"
+        "gradleCommand": ":app:bundleRelease",
+        "credentialsSource": "local"
       },
       "env": {
         "APP_VARIANT": "free",
-        "ADS_ENABLED": "true"
+        "ADS_ENABLED": "true",
+        "PUSH_REGISTER_URL": "https://collectemallapp.com/ads-admin/push-register.php",
+        "PUSH_REGISTER_KEY": "aBeZbogGzwGAnPM0kNGbVMDphNfHHp6HeK9kEyuH8THKjJIf",
+        "EAS_PROJECT_ID": "182a08e1-8ad3-45cd-9d04-239dd258e407",
+        "IAP_PREMIUM_PRODUCT_ID": "pro_upgrade_lifetime",
+        "IAP_PREMIUM_PRODUCT_IDS": "pro_upgrade_lifetime"
       }
     },
     "pro-store": {
@@ -42,11 +57,16 @@
       "distribution": "store",
       "autoIncrement": true,
       "android": {
-        "gradleCommand": ":app:bundleProRelease"
+        "gradleCommand": ":app:bundleRelease"
       },
       "env": {
-        "APP_VARIANT": "pro",
-        "ADS_ENABLED": "false"
+        "APP_VARIANT": "free",
+        "ADS_ENABLED": "true",
+        "PUSH_REGISTER_URL": "https://collectemallapp.com/ads-admin/push-register.php",
+        "PUSH_REGISTER_KEY": "aBeZbogGzwGAnPM0kNGbVMDphNfHHp6HeK9kEyuH8THKjJIf",
+        "EAS_PROJECT_ID": "182a08e1-8ad3-45cd-9d04-239dd258e407",
+        "IAP_PREMIUM_PRODUCT_ID": "pro_upgrade_lifetime",
+        "IAP_PREMIUM_PRODUCT_IDS": "pro_upgrade_lifetime"
       }
     },
     "preview": {
@@ -54,6 +74,13 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "PUSH_REGISTER_URL": "https://collectemallapp.com/ads-admin/push-register.php",
+        "PUSH_REGISTER_KEY": "aBeZbogGzwGAnPM0kNGbVMDphNfHHp6HeK9kEyuH8THKjJIf",
+        "EAS_PROJECT_ID": "182a08e1-8ad3-45cd-9d04-239dd258e407",
+        "IAP_PREMIUM_PRODUCT_ID": "pro_upgrade_lifetime",
+        "IAP_PREMIUM_PRODUCT_IDS": "pro_upgrade_lifetime"
       }
     },
     "release": {
@@ -61,6 +88,13 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "PUSH_REGISTER_URL": "https://collectemallapp.com/ads-admin/push-register.php",
+        "PUSH_REGISTER_KEY": "aBeZbogGzwGAnPM0kNGbVMDphNfHHp6HeK9kEyuH8THKjJIf",
+        "EAS_PROJECT_ID": "182a08e1-8ad3-45cd-9d04-239dd258e407",
+        "IAP_PREMIUM_PRODUCT_ID": "pro_upgrade_lifetime",
+        "IAP_PREMIUM_PRODUCT_IDS": "pro_upgrade_lifetime"
       }
     }
   }

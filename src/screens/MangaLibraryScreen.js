@@ -87,8 +87,11 @@ export default function MangaLibraryScreen({
 
   const data = React.useMemo(() => {
     if (!showLibraryAd) return filtered;
+    if (!mangaNewsEnabled) {
+      return insertLibraryAds(filtered, libraryAd, { positions: [5, 15] });
+    }
     return insertLibraryAds(filtered, libraryAd);
-  }, [filtered, showLibraryAd, libraryAd]);
+  }, [filtered, showLibraryAd, libraryAd, mangaNewsEnabled]);
   const hasAny = ensureArray(manga).length > 0;
 
   if (!theme) return <View />;

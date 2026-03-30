@@ -18,6 +18,7 @@ import {
 import {
   collection,
   doc,
+  getCount,
   getDoc,
   getDocs,
   limit,
@@ -30,6 +31,12 @@ import {
 } from 'firebase/firestore/lite';
 import { getFirebaseAuth, getFirebaseDb } from '../firebase';
 import { googleWebClientId } from '../firebase/config';
+import {
+  isAuthEmailApiEnabled,
+  resolveAuthEmailLocale,
+  sendPasswordResetEmailWithApi,
+} from '../services/authEmailApi';
+import { valueInCurrency } from '../utils/currency';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -187,6 +194,54 @@ function pickDeltaItems(items, sinceMs) {
   });
 }
 
+const QUICK_SUMMARY_CURRENCIES = ['TRY', 'USD', 'EUR', 'GBP'];
+
+function toSafeNumber(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function isSoftDeletedItem(item) {
+  const deletedAt = toSafeNumber(item?.deletedAt || item?.deleted_at || 0);
+  return deletedAt > 0;
+}
+
+function activeItems(items) {
+  return (Array.isArray(items) ? items : []).filter(
+    (it) => it && typeof it === 'object' && !isSoftDeletedItem(it)
+  );
+}
+
+function buildQuickSummary(payload = {}) {
+  const comics = activeItems(payload?.collection || payload?.comics || []);
+  const figures = activeItems(payload?.figures || []);
+  const manga = activeItems(payload?.manga || payload?.mangas || []);
+  const modelCars = activeItems(payload?.modelCars || payload?.modelcars || payload?.model_cars || []);
+  const all = [...comics, ...figures, ...manga, ...modelCars];
+  const fx = payload?.fx && typeof payload.fx === 'object' ? payload.fx : null;
+
+  const totalsByCurrency = {};
+  QUICK_SUMMARY_CURRENCIES.forEach((ccy) => {
+    totalsByCurrency[ccy] = all.reduce(
+      (sum, it) => sum + toSafeNumber(valueInCurrency(it, ccy, fx)),
+      0
+    );
+  });
+
+  return {
+    counts: {
+      comics: comics.length,
+      figures: figures.length,
+      manga: manga.length,
+      modelCars: modelCars.length,
+      total: comics.length + figures.length + manga.length + modelCars.length,
+    },
+    totalItems: comics.length + figures.length + manga.length + modelCars.length,
+    totalsByCurrency,
+    displayCcy: typeof payload?.displayCcy === 'string' ? payload.displayCcy : null,
+  };
+}
+
 async function batchUpsertDocs(db, basePath, items, pickId, transform) {
   const arr = Array.isArray(items) ? items : [];
   if (!arr.length) return;
@@ -226,7 +281,7 @@ async function getAllDocsPaged(colRef, { pageSize = 500, maxPages = 10_000 } = {
 }
 
 export function useFirebaseCloudSync() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const authRef = React.useRef(null);
   const dbRef = React.useRef(null);
@@ -424,6 +479,17 @@ export function useFirebaseCloudSync() {
         await createUserWithEmailAndPassword(authRef.current, e, p);
         return true;
       } catch (err) {
+        const code = String(getFirebaseAuthErrorCode(err) || '').toLowerCase();
+        // In weak/intermittent networks, account creation may succeed on backend
+        // while the client receives a network error response.
+        if (code === 'auth/network-request-failed') {
+          try {
+            await signInWithEmailAndPassword(authRef.current, e, p);
+            return true;
+          } catch {
+            // Fall through to regular error handling.
+          }
+        }
         alertImportant(t('account.error.title'), getFirebaseAuthErrorMessage(t, err));
         return false;
       }
@@ -443,7 +509,18 @@ export function useFirebaseCloudSync() {
         return false;
       }
       try {
-        await sendPasswordResetEmail(authRef.current, e);
+        if (isAuthEmailApiEnabled()) {
+          const result = await sendPasswordResetEmailWithApi({
+            email: e,
+            locale: resolveAuthEmailLocale(i18n?.language),
+          });
+          if (!result?.ok) {
+            // Fallback to Firebase built-in reset email if custom API is temporarily unreachable.
+            await sendPasswordResetEmail(authRef.current, e);
+          }
+        } else {
+          await sendPasswordResetEmail(authRef.current, e);
+        }
         alertInfo(t('account.reset.title'), t('account.reset.message'));
         return true;
       } catch (err) {
@@ -451,7 +528,7 @@ export function useFirebaseCloudSync() {
         return false;
       }
     },
-    [ensureReady, t]
+    [ensureReady, i18n?.language, t]
   );
 
   const disconnect = React.useCallback(async () => {
@@ -601,6 +678,17 @@ export function useFirebaseCloudSync() {
           (it) => ({ ...sanitizeForCloudDoc(it), updatedAt: serverTimestamp() })
         );
 
+        const quickSummary = buildQuickSummary(payload || {});
+        await setDoc(
+          doc(db, 'users', uid, 'meta', 'summary'),
+          {
+            ...quickSummary,
+            schemaVersion: 1,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+
         const settingsRef = doc(db, 'users', uid, 'settings', 'main');
         await setDoc(
           settingsRef,
@@ -730,6 +818,17 @@ export function useFirebaseCloudSync() {
           itemMilestones: settings?.itemMilestones || null,
         };
 
+        const quickSummary = buildQuickSummary(out);
+        setDoc(
+          doc(db, 'users', uid, 'meta', 'summary'),
+          {
+            ...quickSummary,
+            schemaVersion: 1,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        ).catch(() => {});
+
         pullCacheRef.current = {
           uid,
           at: now,
@@ -746,6 +845,77 @@ export function useFirebaseCloudSync() {
       }
     },
     [ensureReady, getRemoteMetaUpdatedAt, t]
+  );
+
+  const getQuickSummary = React.useCallback(
+    async (options = {}) => {
+      if (!ensureReady()) return null;
+      const auth = authRef.current;
+      const db = dbRef.current;
+      if (!auth?.currentUser) return null;
+      try {
+        const uid = auth.currentUser.uid;
+        const snap = await getDoc(doc(db, 'users', uid, 'meta', 'summary'));
+        if (!snap.exists()) {
+          const [comicsAgg, figuresAgg, mangaAgg, modelCarsAgg] = await Promise.all([
+            getCount(query(collection(db, 'users', uid, 'comics'))),
+            getCount(query(collection(db, 'users', uid, 'figures'))),
+            getCount(query(collection(db, 'users', uid, 'manga'))),
+            getCount(query(collection(db, 'users', uid, 'modelcars'))),
+          ]);
+          const counts = {
+            comics: Math.max(0, toSafeNumber(comicsAgg?.data()?.count)),
+            figures: Math.max(0, toSafeNumber(figuresAgg?.data()?.count)),
+            manga: Math.max(0, toSafeNumber(mangaAgg?.data()?.count)),
+            modelCars: Math.max(0, toSafeNumber(modelCarsAgg?.data()?.count)),
+            total: 0,
+          };
+          counts.total = counts.comics + counts.figures + counts.manga + counts.modelCars;
+          return {
+            counts,
+            totalItems: counts.total,
+            totalsByCurrency: null,
+            displayCcy: null,
+            updatedAt: Date.now(),
+          };
+        }
+        const data = snap.data() || {};
+        const rawCounts = data?.counts && typeof data.counts === 'object' ? data.counts : {};
+        const counts = {
+          comics: Math.max(0, toSafeNumber(rawCounts.comics)),
+          figures: Math.max(0, toSafeNumber(rawCounts.figures)),
+          manga: Math.max(0, toSafeNumber(rawCounts.manga)),
+          modelCars: Math.max(0, toSafeNumber(rawCounts.modelCars)),
+          total: Math.max(0, toSafeNumber(rawCounts.total)),
+        };
+        if (!counts.total) {
+          counts.total = counts.comics + counts.figures + counts.manga + counts.modelCars;
+        }
+
+        const rawTotals =
+          data?.totalsByCurrency && typeof data.totalsByCurrency === 'object'
+            ? data.totalsByCurrency
+            : {};
+        const totalsByCurrency = {};
+        QUICK_SUMMARY_CURRENCIES.forEach((ccy) => {
+          totalsByCurrency[ccy] = toSafeNumber(rawTotals[ccy]);
+        });
+
+        return {
+          counts,
+          totalItems: counts.total,
+          totalsByCurrency,
+          displayCcy: typeof data?.displayCcy === 'string' ? data.displayCcy : null,
+          updatedAt: toMillis(data?.updatedAt) || Date.now(),
+        };
+      } catch (e) {
+        if (!options?.silent) {
+          alertImportant(t('cloud.sync.failed.title'), String(e?.message || e));
+        }
+        return null;
+      }
+    },
+    [ensureReady, t]
   );
 
   const pullAllIfNewerThan = React.useCallback(
@@ -827,6 +997,7 @@ export function useFirebaseCloudSync() {
     resetPassword,
     disconnect,
     getRemoteMetaUpdatedAt,
+    getQuickSummary,
     pushAll,
     pullAll,
     pullAllIfNewerThan,

@@ -15,6 +15,7 @@ import {
 import { useFigures } from '../features/figures/hooks/useFigures';
 import { loadFigureNewsFromFeeds } from '../services/NewsService';
 import { getNewsAds } from '../services/newsAds';
+import { loadCreatorChannelNewsItems } from '../services/youtubeChannel';
 import { personalizeNews } from '../utils/newsPersonalizer';
 import { analyzeFigureProfile } from '../utils/profileAnalyzer';
 
@@ -44,9 +45,18 @@ export default function FigureNews({ theme }) {
   const refresh = async () => {
     setLoading(true);
     try {
-      const [data, adsData] = await Promise.all([loadFigureNewsFromFeeds(), getNewsAds('figures')]);
+      const [data, adsData, creatorItems] = await Promise.all([
+        loadFigureNewsFromFeeds(),
+        getNewsAds('figures'),
+        loadCreatorChannelNewsItems(1),
+      ]);
       const personalized = personalizeNews(data || [], profile, personalizationKeys);
-      setNews(personalized);
+      const merged = [...personalized];
+      if (Array.isArray(creatorItems) && creatorItems.length > 0) {
+        const insertIndex = merged.length >= 4 ? 4 : merged.length;
+        merged.splice(insertIndex, 0, ...creatorItems);
+      }
+      setNews(merged);
       setAds(adsData || []);
     } catch (err) {
       console.log('FigureNews error:', err);

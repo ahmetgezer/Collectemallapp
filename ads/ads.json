@@ -1,8 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "comics": {
     "news": {
-      "enabled": true,
+      "enabled": false,
       "items": [
         {
           "id": "comics-news-1",
@@ -14,7 +14,7 @@
       ]
     },
     "list": {
-      "enabled": true,
+      "enabled": false,
       "items": [
         {
           "id": "comics-list-1",
@@ -119,5 +119,6 @@
         }
       ]
     }
-  }
+  },
+  "updatedAt": "2026-03-02T14:30:06.674Z"
 }

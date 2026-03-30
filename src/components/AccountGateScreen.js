@@ -199,7 +199,10 @@ export default function AccountGateScreen({
         return;
       }
       setPassword('');
-      if (mode === 'signup') setFullName('');
+      if (mode === 'signup') {
+        setFullName('');
+        setMode('signin');
+      }
     } catch (err) {
       setError(String(err?.message || err));
     } finally {

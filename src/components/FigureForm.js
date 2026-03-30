@@ -176,6 +176,7 @@ export default function FigureForm({ initial, onSave, onCancel, usdRate, theme }
   });
 
   const ch = (k, v) => setF((p) => ({ ...p, [k]: v }));
+  const labelStyle = [styles.label, { color: theme.text }];
 
   // ⭐ TAG TEXT HELPER
   const tagsText = Array.isArray(f.tags) ? stringifyTags(f.tags) : '';
@@ -359,7 +360,7 @@ export default function FigureForm({ initial, onSave, onCancel, usdRate, theme }
           </View>
 
           {/* Barkod */}
-          <Text style={styles.label}>{t('figureForm.fields.barcode')}</Text>
+          <Text style={labelStyle}>{t('figureForm.fields.barcode')}</Text>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <TextInput
               value={f.barcode}
@@ -445,7 +446,7 @@ export default function FigureForm({ initial, onSave, onCancel, usdRate, theme }
           />
 
           {/* Temel Bilgiler */}
-          <Text style={styles.label}>{t('figureForm.fields.name')}</Text>
+          <Text style={labelStyle}>{t('figureForm.fields.name')}</Text>
           <TextInput
             value={f.name}
             onChangeText={(t) => ch('name', t)}
@@ -461,7 +462,7 @@ export default function FigureForm({ initial, onSave, onCancel, usdRate, theme }
             ]}
           />
 
-          <Text style={styles.label}>{t('figureForm.fields.year')}</Text>
+          <Text style={labelStyle}>{t('figureForm.fields.year')}</Text>
           <TextInput
             value={f.year}
             onChangeText={(t) => ch('year', t)}
@@ -633,7 +634,7 @@ export default function FigureForm({ initial, onSave, onCancel, usdRate, theme }
             theme={theme}
           />
 
-          <Text style={styles.label}>{t('figureForm.fields.notes')}</Text>
+          <Text style={labelStyle}>{t('figureForm.fields.notes')}</Text>
           <TextInput
             value={f.notes}
             onChangeText={(t) => ch('notes', t)}
@@ -650,7 +651,7 @@ export default function FigureForm({ initial, onSave, onCancel, usdRate, theme }
             ]}
           />
 
-          <Text style={styles.label}>{t('figureForm.fields.description')}</Text>
+          <Text style={labelStyle}>{t('figureForm.fields.description')}</Text>
           <TextInput
             value={f.info}
             onChangeText={(t) => ch('info', t)}
@@ -668,7 +669,7 @@ export default function FigureForm({ initial, onSave, onCancel, usdRate, theme }
           />
 
           {/* ⭐ Etiketler */}
-          <Text style={styles.label}>{t('figureForm.fields.tags')}</Text>
+          <Text style={labelStyle}>{t('figureForm.fields.tags')}</Text>
           <TextInput
             value={tagsText}
             onChangeText={applyTagsText}
@@ -686,7 +687,7 @@ export default function FigureForm({ initial, onSave, onCancel, usdRate, theme }
           />
 
           {/* Fiyatlar */}
-          <Text style={styles.label}>{t('figureForm.sections.priceValue')}</Text>
+          <Text style={labelStyle}>{t('figureForm.sections.priceValue')}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TextInput
               value={String(f.priceUSD || '')}
@@ -722,7 +723,7 @@ export default function FigureForm({ initial, onSave, onCancel, usdRate, theme }
             />
           </View>
 
-          <Text style={styles.label}>{t('figureForm.sections.purchase')}</Text>
+          <Text style={labelStyle}>{t('figureForm.sections.purchase')}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TextInput
               value={String(f.purchaseUSD || '')}
@@ -758,7 +759,7 @@ export default function FigureForm({ initial, onSave, onCancel, usdRate, theme }
             />
           </View>
 
-          <Text style={styles.label}>{t('figureForm.sections.sale')}</Text>
+          <Text style={labelStyle}>{t('figureForm.sections.sale')}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TextInput
               value={String(f.saleUSD || '')}

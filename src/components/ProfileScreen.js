@@ -335,6 +335,11 @@ export default function ProfileScreen({
   onSignOut,
   onSendEmailVerification,
   onResetPassword,
+  premiumEnabled = false,
+  premiumBusy = false,
+  premiumPriceLabel = null,
+  onUpgradeToPremium,
+  onRestorePremium,
   onSetLanguage,
   onSetThemePref,
   onSetCurrency,
@@ -362,6 +367,14 @@ export default function ProfileScreen({
   const emailVerified = user?.emailVerified === true;
   const isPasswordProvider = !!user?.providerData?.find((p) => p.providerId === 'password');
   const canVerifyEmail = isPasswordProvider && !emailVerified;
+  const premiumSubtitle = premiumEnabled
+    ? t('premium.activeSubtitle', 'Reklamsız deneyim aktif.')
+    : premiumPriceLabel
+      ? t('premium.upgradePriceSubtitle', {
+          price: premiumPriceLabel,
+          defaultValue: `Tek seferlik: ${premiumPriceLabel}`,
+        })
+      : t('premium.upgradeSubtitle', 'Reklamları kaldırmak ve Pro ozelliklerini acmak icin yuksel.');
 
   const langKey = String(language || '').startsWith('en') ? 'en' : 'tr';
   const langLabel = t(langKey === 'en' ? 'settings.language.en' : 'settings.language.tr');
@@ -573,6 +586,29 @@ export default function ProfileScreen({
             label={t('profile.resetPassword')}
             subtitle={t('profile.resetPasswordHelp')}
             onPress={onResetPassword}
+            theme={theme}
+          />
+          <Row
+            icon={premiumEnabled ? 'check-circle' : 'star'}
+            label={
+              premiumBusy
+                ? t('premium.processingLabel', 'Satin alma isleniyor...')
+                : premiumEnabled
+                  ? t('premium.activeLabel', 'Pro aktif')
+                  : t('premium.upgradeLabel', "Pro'ya yuksel")
+            }
+            subtitle={premiumSubtitle}
+            onPress={premiumEnabled ? onRestorePremium : onUpgradeToPremium}
+            theme={theme}
+          />
+          <Row
+            icon="rotate-ccw"
+            label={t('premium.restoreLabel', 'Satin alimlari geri yukle')}
+            subtitle={t(
+              'premium.restoreSubtitle',
+              'Daha once satin aldigin Pro lisansini bu cihaza uygular.'
+            )}
+            onPress={onRestorePremium}
             theme={theme}
           />
           <Row

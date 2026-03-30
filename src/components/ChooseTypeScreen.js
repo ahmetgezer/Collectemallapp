@@ -96,6 +96,7 @@ export default function ChooseTypeScreen({
   profileName,
   cloudConnected,
   cloudCtaDismissed,
+  quickSummary,
   onDismissCloudCta,
   onSignIn,
   onSetProfileName,
@@ -119,17 +120,39 @@ export default function ChooseTypeScreen({
   const figures = useFiguresStore((s) => s.figures);
   const modelCars = useModelCarsStore((s) => s.modelCars);
 
-  const comicsCount = activeItems(comics).length;
-  const mangaCount = activeItems(manga).length;
-  const figuresCount = activeItems(figures).length;
-  const modelCarsCount = activeItems(modelCars).length;
-  const totalCount = comicsCount + mangaCount + figuresCount + modelCarsCount;
+  const localComicsCount = activeItems(comics).length;
+  const localMangaCount = activeItems(manga).length;
+  const localFiguresCount = activeItems(figures).length;
+  const localModelCarsCount = activeItems(modelCars).length;
+  const localTotalCount =
+    localComicsCount + localMangaCount + localFiguresCount + localModelCarsCount;
 
-  const estimatedValue =
+  const localEstimatedValue =
     sumValue(comics, displayCcy, fx) +
     sumValue(manga, displayCcy, fx) +
     sumValue(figures, displayCcy, fx) +
     sumValue(modelCars, displayCcy, fx);
+
+  const quickCounts =
+    quickSummary?.counts && typeof quickSummary.counts === 'object' ? quickSummary.counts : null;
+  const hasQuickCounts =
+    !!quickCounts &&
+    ['comics', 'figures', 'manga', 'modelCars'].every((k) => Number.isFinite(Number(quickCounts[k])));
+  const useQuickSummary = hasQuickCounts && localTotalCount === 0;
+
+  const comicsCount = useQuickSummary ? Number(quickCounts.comics || 0) : localComicsCount;
+  const figuresCount = useQuickSummary ? Number(quickCounts.figures || 0) : localFiguresCount;
+  const mangaCount = useQuickSummary ? Number(quickCounts.manga || 0) : localMangaCount;
+  const modelCarsCount = useQuickSummary
+    ? Number(quickCounts.modelCars || 0)
+    : localModelCarsCount;
+  const totalCount = comicsCount + figuresCount + mangaCount + modelCarsCount;
+
+  const quickTotal =
+    useQuickSummary && quickSummary?.totalsByCurrency
+      ? Number(quickSummary.totalsByCurrency?.[displayCcy] || 0)
+      : 0;
+  const estimatedValue = useQuickSummary ? quickTotal : localEstimatedValue;
   const estimatedValueLabel = fmtMoney(estimatedValue, displayCcy);
 
   return (

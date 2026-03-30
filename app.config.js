@@ -37,6 +37,25 @@ module.exports = ({ config }) => {
     RECOMMENDATION_ADS_URL:
       process.env.RECOMMENDATION_ADS_URL || process.env.EXPO_PUBLIC_RECOMMENDATION_ADS_URL || '',
     LIBRARY_ADS_URL: process.env.LIBRARY_ADS_URL || process.env.EXPO_PUBLIC_LIBRARY_ADS_URL || '',
+    PUSH_REGISTER_URL:
+      process.env.PUSH_REGISTER_URL || process.env.EXPO_PUBLIC_PUSH_REGISTER_URL || '',
+    PUSH_REGISTER_KEY:
+      process.env.PUSH_REGISTER_KEY || process.env.EXPO_PUBLIC_PUSH_REGISTER_KEY || '',
+    AUTH_EMAIL_API_URL:
+      process.env.AUTH_EMAIL_API_URL || process.env.EXPO_PUBLIC_AUTH_EMAIL_API_URL || '',
+    AUTH_EMAIL_API_KEY:
+      process.env.AUTH_EMAIL_API_KEY || process.env.EXPO_PUBLIC_AUTH_EMAIL_API_KEY || '',
+    EAS_PROJECT_ID:
+      process.env.EAS_PROJECT_ID ||
+      process.env.EXPO_PUBLIC_EAS_PROJECT_ID ||
+      config?.extra?.eas?.projectId ||
+      '',
+    IAP_PREMIUM_PRODUCT_ID:
+      process.env.IAP_PREMIUM_PRODUCT_ID || process.env.EXPO_PUBLIC_IAP_PREMIUM_PRODUCT_ID || '',
+    IAP_PREMIUM_PRODUCT_IDS:
+      process.env.IAP_PREMIUM_PRODUCT_IDS ||
+      process.env.EXPO_PUBLIC_IAP_PREMIUM_PRODUCT_IDS ||
+      '',
     APP_VARIANT: process.env.APP_VARIANT || process.env.EXPO_PUBLIC_APP_VARIANT || 'free',
     ADS_ENABLED:
       process.env.ADS_ENABLED ||

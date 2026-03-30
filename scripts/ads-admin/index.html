@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Collect 'Em All - Ads Admin</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0f1221;
+        --panel: #161a2f;
+        --panel-2: #101427;
+        --line: #2a3258;
+        --text: #e8edff;
+        --muted: #9aa4d3;
+        --ok: #3ecf8e;
+        --warn: #ffba49;
+        --bad: #ff6b6b;
+        --accent: #5c8dff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: radial-gradient(1200px 600px at 20% -5%, #1f2a5a 0%, var(--bg) 45%);
+        color: var(--text);
+        font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+
+      .shell {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+      }
+
+      .sub {
+        margin: 0 0 16px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 1fr 360px;
+        gap: 16px;
+      }
+
+      .card {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+
+      .card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 12px;
+        border-bottom: 1px solid var(--line);
+        background: var(--panel-2);
+      }
+
+      .card-head h2 {
+        margin: 0;
+        font-size: 15px;
+      }
+
+      .toolbar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      button,
+      input {
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: #1b2242;
+        color: var(--text);
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+
+      button.warn {
+        background: #3a2a10;
+        border-color: #5a3f14;
+        color: #ffd58a;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 580px;
+        resize: vertical;
+        border: 0;
+        border-top: 1px solid var(--line);
+        padding: 12px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.45;
+        background: #0e1328;
+        color: #d7defc;
+      }
+
+      .meta {
+        padding: 10px 12px;
+        font-size: 12px;
+        color: var(--muted);
+        border-top: 1px solid var(--line);
+      }
+
+      .status {
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: #111833;
+        font-size: 13px;
+      }
+
+      .status.ok {
+        border-color: rgba(62, 207, 142, 0.5);
+        color: var(--ok);
+      }
+
+      .status.err {
+        border-color: rgba(255, 107, 107, 0.5);
+        color: var(--bad);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+
+      th,
+      td {
+        border-bottom: 1px solid var(--line);
+        padding: 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      td button {
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+
+      @media (max-width: 1024px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        textarea {
+          min-height: 420px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <h1>Collect 'Em All Ads Admin</h1>
+      <p class="sub">
+        Draft kaydet, publish ile version artır, history’den rollback yap. Giriş Basic Auth ile
+        korunur.
+      </p>
+      <div id="status" class="status">Ready.</div>
+      <div class="layout">
+        <section class="card">
+          <div class="card-head">
+            <h2>ads.json Editor</h2>
+            <div class="toolbar">
+              <button id="reloadBtn">Reload</button>
+              <button id="formatBtn">Format</button>
+              <button id="saveBtn">Save Draft</button>
+              <input id="versionInput" placeholder="Custom version (optional)" />
+              <button id="publishBtn" class="primary">Publish</button>
+            </div>
+          </div>
+          <textarea id="editor" spellcheck="false"></textarea>
+          <div class="meta">
+            <div>Current version: <strong id="currentVersion">-</strong></div>
+            <div>Last file update: <strong id="lastMtime">-</strong></div>
+          </div>
+        </section>
+        <aside class="card">
+          <div class="card-head">
+            <h2>History / Rollback</h2>
+            <div class="toolbar">
+              <button id="historyBtn">Refresh</button>
+            </div>
+          </div>
+          <div style="padding: 10px; border-bottom: 1px solid var(--line); background: #10162d">
+            <div style="font-size: 13px; margin-bottom: 8px; color: var(--muted)">Image Upload</div>
+            <div style="display: grid; gap: 8px">
+              <select id="uploadFolder" style="border-radius: 10px; border: 1px solid var(--line); background: #1b2242; color: var(--text); padding: 8px 10px; font-size: 13px">
+                <option value="news_ads">news_ads</option>
+                <option value="library_ads">library_ads</option>
+                <option value="recommendation_ads">recommendation_ads</option>
+              </select>
+              <input id="uploadFileName" placeholder="file-name (optional)" />
+              <input id="uploadFile" type="file" accept="image/png,image/jpeg,image/webp" />
+              <button id="uploadBtn" class="primary">Upload Image</button>
+              <input id="uploadUrl" readonly placeholder="Uploaded URL appears here" />
+              <button id="copyUploadUrlBtn">Copy URL</button>
+            </div>
+          </div>
+          <div style="padding: 8px; max-height: 500px; overflow: auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>When</th>
+                  <th>Action</th>
+                  <th>Version</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+        </aside>
+      </div>
+    </div>
+    <script>
+      const statusEl = document.getElementById('status');
+      const editorEl = document.getElementById('editor');
+      const currentVersionEl = document.getElementById('currentVersion');
+      const lastMtimeEl = document.getElementById('lastMtime');
+      const historyBodyEl = document.getElementById('historyBody');
+      const versionInputEl = document.getElementById('versionInput');
+      const uploadFolderEl = document.getElementById('uploadFolder');
+      const uploadFileNameEl = document.getElementById('uploadFileName');
+      const uploadFileEl = document.getElementById('uploadFile');
+      const uploadBtnEl = document.getElementById('uploadBtn');
+      const uploadUrlEl = document.getElementById('uploadUrl');
+      const copyUploadUrlBtnEl = document.getElementById('copyUploadUrlBtn');
+
+      const reloadBtn = document.getElementById('reloadBtn');
+      const formatBtn = document.getElementById('formatBtn');
+      const saveBtn = document.getElementById('saveBtn');
+      const publishBtn = document.getElementById('publishBtn');
+      const historyBtn = document.getElementById('historyBtn');
+
+      function setStatus(message, type = '') {
+        statusEl.textContent = message;
+        statusEl.className = 'status';
+        if (type) statusEl.classList.add(type);
+      }
+
+      async function api(path, options = {}) {
+        const res = await fetch(path, {
+          method: options.method || 'GET',
+          headers: { 'Content-Type': 'application/json' },
+          body: options.body ? JSON.stringify(options.body) : undefined,
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error || `HTTP ${res.status}`);
+        }
+        return json;
+      }
+
+      function parseEditorJson() {
+        const raw = editorEl.value.trim();
+        if (!raw) throw new Error('Editor is empty');
+        return JSON.parse(raw);
+      }
+
+      function renderHistory(items) {
+        historyBodyEl.innerHTML = '';
+        if (!items || !items.length) {
+          historyBodyEl.innerHTML = '<tr><td colspan="4">No history yet.</td></tr>';
+          return;
+        }
+
+        for (const row of items) {
+          const tr = document.createElement('tr');
+          const createdAt = row.createdAt ? new Date(row.createdAt).toLocaleString() : '-';
+          tr.innerHTML = `
+            <td>${createdAt}</td>
+            <td>${row.action || '-'}</td>
+            <td>${row.version ?? '-'}</td>
+            <td><button class="warn" data-file="${row.file}">Rollback</button></td>
+          `;
+          historyBodyEl.appendChild(tr);
+        }
+      }
+
+      async function loadConfig() {
+        const data = await api('/api/config');
+        editorEl.value = JSON.stringify(data.config, null, 2);
+        currentVersionEl.textContent = String(data.version ?? '-');
+        lastMtimeEl.textContent = data.mtime || '-';
+      }
+
+      async function loadHistory() {
+        const data = await api('/api/history');
+        renderHistory(data.items || []);
+      }
+
+      async function reloadAll() {
+        setStatus('Loading...', '');
+        await Promise.all([loadConfig(), loadHistory()]);
+        setStatus('Loaded.', 'ok');
+      }
+
+      reloadBtn.addEventListener('click', async () => {
+        try {
+          await reloadAll();
+        } catch (err) {
+          setStatus(`Reload failed: ${err.message}`, 'err');
+        }
+      });
+
+      formatBtn.addEventListener('click', () => {
+        try {
+          const parsed = parseEditorJson();
+          editorEl.value = JSON.stringify(parsed, null, 2);
+          setStatus('JSON formatted.', 'ok');
+        } catch (err) {
+          setStatus(`Format failed: ${err.message}`, 'err');
+        }
+      });
+
+      saveBtn.addEventListener('click', async () => {
+        try {
+          const parsed = parseEditorJson();
+          const out = await api('/api/config', { method: 'PUT', body: parsed });
+          currentVersionEl.textContent = String(out.version ?? '-');
+          lastMtimeEl.textContent = out.mtime || '-';
+          setStatus(`Draft saved. Snapshot: ${out.snapshot}`, 'ok');
+          await loadHistory();
+        } catch (err) {
+          setStatus(`Save failed: ${err.message}`, 'err');
+        }
+      });
+
+      publishBtn.addEventListener('click', async () => {
+        try {
+          const parsed = parseEditorJson();
+          await api('/api/config', { method: 'PUT', body: parsed });
+
+          const note = prompt('Publish note (optional):', '') || '';
+          const customVersion = versionInputEl.value.trim();
+          const body = { note };
+          if (customVersion) body.version = customVersion;
+
+          const out = await api('/api/publish', { method: 'POST', body });
+          editorEl.value = JSON.stringify(out.config, null, 2);
+          currentVersionEl.textContent = String(out.version ?? '-');
+          lastMtimeEl.textContent = out.mtime || '-';
+          setStatus(`Published. New version: ${out.version}`, 'ok');
+          await loadHistory();
+        } catch (err) {
+          setStatus(`Publish failed: ${err.message}`, 'err');
+        }
+      });
+
+      historyBtn.addEventListener('click', async () => {
+        try {
+          await loadHistory();
+          setStatus('History refreshed.', 'ok');
+        } catch (err) {
+          setStatus(`History failed: ${err.message}`, 'err');
+        }
+      });
+
+      historyBodyEl.addEventListener('click', async (event) => {
+        const btn = event.target.closest('button[data-file]');
+        if (!btn) return;
+        const file = btn.getAttribute('data-file');
+        if (!file) return;
+
+        const confirmed = confirm(`Rollback to ${file}?`);
+        if (!confirmed) return;
+
+        try {
+          const out = await api('/api/rollback', { method: 'POST', body: { file } });
+          editorEl.value = JSON.stringify(out.config, null, 2);
+          currentVersionEl.textContent = String(out.version ?? '-');
+          lastMtimeEl.textContent = out.mtime || '-';
+          setStatus(`Rolled back to ${file}.`, 'ok');
+          await loadHistory();
+        } catch (err) {
+          setStatus(`Rollback failed: ${err.message}`, 'err');
+        }
+      });
+
+      function fileToDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Failed to read selected file'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      uploadBtnEl.addEventListener('click', async () => {
+        try {
+          const file = uploadFileEl.files && uploadFileEl.files[0];
+          if (!file) throw new Error('Select an image file first');
+
+          const dataUrl = await fileToDataUrl(file);
+          const fileName = (uploadFileNameEl.value || '').trim() || file.name;
+          const folder = uploadFolderEl.value;
+          const out = await api('/api/upload-image', {
+            method: 'POST',
+            body: { folder, fileName, dataUrl },
+          });
+          uploadUrlEl.value = out.publicUrl || '';
+          setStatus(`Upload success: ${out.relativePath}`, 'ok');
+        } catch (err) {
+          setStatus(`Upload failed: ${err.message}`, 'err');
+        }
+      });
+
+      copyUploadUrlBtnEl.addEventListener('click', async () => {
+        try {
+          const val = (uploadUrlEl.value || '').trim();
+          if (!val) throw new Error('No uploaded URL to copy');
+          await navigator.clipboard.writeText(val);
+          setStatus('Uploaded URL copied.', 'ok');
+        } catch (err) {
+          setStatus(`Copy failed: ${err.message}`, 'err');
+        }
+      });
+
+      reloadAll().catch((err) => setStatus(`Startup failed: ${err.message}`, 'err'));
+    </script>
+  </body>
+</html>

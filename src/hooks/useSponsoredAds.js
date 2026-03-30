@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getLibraryAds, getRecommendationAds } from '../services/newsAds';
 
 export function useSponsoredAds({
@@ -9,11 +9,15 @@ export function useSponsoredAds({
   viewModeFigures,
   viewModeModelCars,
   viewModeManga,
+  adsSuppressed = false,
 }) {
   const [sponsoredRecommendation, setSponsoredRecommendation] = useState(null);
   useEffect(() => {
     let active = true;
-    if (!showRecommendations) return () => {};
+    if (!showRecommendations || adsSuppressed) {
+      setSponsoredRecommendation(null);
+      return () => {};
+    }
 
     (async () => {
       try {
@@ -29,7 +33,7 @@ export function useSponsoredAds({
     return () => {
       active = false;
     };
-  }, [showRecommendations, collectionType]);
+  }, [showRecommendations, collectionType, adsSuppressed]);
 
   const dismissSponsoredRecommendation = useCallback(() => {
     setSponsoredRecommendation(null);
@@ -56,7 +60,10 @@ export function useSponsoredAds({
   const [libraryAd, setLibraryAd] = useState(null);
   useEffect(() => {
     let active = true;
-    if (!showLibraryAdAny) return () => {};
+    if (!showLibraryAdAny || adsSuppressed) {
+      setLibraryAd(null);
+      return () => {};
+    }
     (async () => {
       try {
         const ads = await getLibraryAds(collectionType);
@@ -68,7 +75,7 @@ export function useSponsoredAds({
     return () => {
       active = false;
     };
-  }, [showLibraryAdAny]);
+  }, [showLibraryAdAny, collectionType, adsSuppressed]);
 
   return {
     sponsoredRecommendation,
