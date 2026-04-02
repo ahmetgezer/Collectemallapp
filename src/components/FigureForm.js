@@ -231,7 +231,10 @@ export default function FigureForm({ initial, onSave, onCancel, usdRate, theme }
       const res = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${f.barcode}`);
       const json = await res.json();
       if (!json || !json.items || json.items.length === 0) {
-        alertImportant(t('figureForm.barcode.noResultTitle'), t('figureForm.barcode.noResultBody'));
+        alertImportant(
+          t('figureForm.barcode.noResultTitle'),
+          t('figureForm.barcode.noResultManualBody')
+        );
         return;
       }
       const item = json.items[0];

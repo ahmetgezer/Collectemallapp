@@ -6843,19 +6843,9 @@ export default function Root() {
               onBack={() => setView('modelcars_home')}
               onEdit={() => openWriteView('edit_modelcar')}
               onDelete={async () => {
-                openConfirm({
-                  title: t('modelcars.deleteConfirm.title'),
-                  message: t('modelcars.deleteConfirm.message'),
-                  confirmText: t('common.delete'),
-                  cancelText: t('common.cancel'),
-                  destructive: true,
-                  onConfirm: async () => {
-                    const updated = ensureArray(modelCars).filter((x) => x.id !== it.id);
-                    await storage.set('model_cars', updated);
-                    setModelCarsInStore(updated);
-                    setView('modelcars_home');
-                  },
-                });
+                await delModelCar(it.id);
+                setSelected(null);
+                setView('modelcars_home');
               }}
               onToggleFav={() => toggleModelCarFav(it.id)}
               fx={fx}

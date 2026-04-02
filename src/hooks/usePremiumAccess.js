@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import {
   applyPremiumAdsOverride,
   getPremiumProductIds,
@@ -19,6 +20,12 @@ function isSupportedPlatform() {
   return Platform.OS === 'android' || Platform.OS === 'ios';
 }
 
+function isExpoGoRuntime() {
+  const ownership = String(Constants?.appOwnership || '').toLowerCase();
+  const execution = String(Constants?.executionEnvironment || '').toLowerCase();
+  return ownership === 'expo' || execution === 'storeclient';
+}
+
 function createNoopSubscription() {
   return {
     remove() {},
@@ -26,10 +33,34 @@ function createNoopSubscription() {
 }
 
 let cachedIapModule;
+let cachedNitroAvailable;
+
+function isNitroRuntimeAvailable() {
+  if (cachedNitroAvailable !== undefined) return cachedNitroAvailable;
+  try {
+    const nitro = require('react-native-nitro-modules');
+    cachedNitroAvailable = typeof nitro?.NitroModules?.createHybridObject === 'function';
+  } catch (error) {
+    cachedNitroAvailable = false;
+    if (__DEV__) {
+      logger.warn('react-native-nitro-modules unavailable', { error: parseErrorMessage(error) });
+    }
+  }
+  return cachedNitroAvailable;
+}
+
 function loadIapModule() {
   if (cachedIapModule !== undefined) return cachedIapModule;
 
   if (!isSupportedPlatform()) {
+    cachedIapModule = null;
+    return cachedIapModule;
+  }
+  if (isExpoGoRuntime()) {
+    cachedIapModule = null;
+    return cachedIapModule;
+  }
+  if (!isNitroRuntimeAvailable()) {
     cachedIapModule = null;
     return cachedIapModule;
   }
