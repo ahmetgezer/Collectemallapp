@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAppStore } from '../store/slices/appSlice';
 import { useComicsStore } from '../store/slices/comicsSlice';
+import { useCardsStore } from '../store/slices/cardsSlice';
 import { useFiguresStore } from '../store/slices/figuresSlice';
 import { useMangaStore } from '../store/slices/mangaSlice';
 import { useModelCarsStore } from '../store/slices/modelCarsSlice';
@@ -19,6 +20,7 @@ const cardBackgroundComics = require('../../assets/images/choose_screen_back1.pn
 const cardBackgroundFigures = require('../../assets/images/choose_screen_back2.png');
 const cardBackgroundManga = require('../../assets/images/choose_screen_back3.png');
 const cardBackgroundModelCars = require('../../assets/images/choose_screen_back4.png');
+const cardBackgroundCards = require('../../assets/images/choose_screen_back2.png');
 
 function isSoftDeleted(item) {
   const deletedAt = Number(item?.deletedAt || item?.deleted_at || 0);
@@ -104,6 +106,7 @@ export default function ChooseTypeScreen({
   onSelectManga,
   onSelectFigures,
   onSelectModelCars,
+  onSelectCards,
 }) {
   const { t } = useTranslation();
   const cleanName = typeof profileName === 'string' ? profileName.trim() : '';
@@ -116,19 +119,22 @@ export default function ChooseTypeScreen({
   const displayCcy = useAppStore((s) => s.displayCcy || 'TRY');
 
   const comics = useComicsStore((s) => s.collection);
+  const cards = useCardsStore((s) => s.cards);
   const manga = useMangaStore((s) => s.manga);
   const figures = useFiguresStore((s) => s.figures);
   const modelCars = useModelCarsStore((s) => s.modelCars);
 
   const localComicsCount = activeItems(comics).length;
+  const localCardsCount = activeItems(cards).length;
   const localMangaCount = activeItems(manga).length;
   const localFiguresCount = activeItems(figures).length;
   const localModelCarsCount = activeItems(modelCars).length;
   const localTotalCount =
-    localComicsCount + localMangaCount + localFiguresCount + localModelCarsCount;
+    localComicsCount + localCardsCount + localMangaCount + localFiguresCount + localModelCarsCount;
 
   const localEstimatedValue =
     sumValue(comics, displayCcy, fx) +
+    sumValue(cards, displayCcy, fx) +
     sumValue(manga, displayCcy, fx) +
     sumValue(figures, displayCcy, fx) +
     sumValue(modelCars, displayCcy, fx);
@@ -141,12 +147,13 @@ export default function ChooseTypeScreen({
   const useQuickSummary = hasQuickCounts && localTotalCount === 0;
 
   const comicsCount = useQuickSummary ? Number(quickCounts.comics || 0) : localComicsCount;
+  const cardsCount = useQuickSummary ? Number(quickCounts?.cards || 0) : localCardsCount;
   const figuresCount = useQuickSummary ? Number(quickCounts.figures || 0) : localFiguresCount;
   const mangaCount = useQuickSummary ? Number(quickCounts.manga || 0) : localMangaCount;
   const modelCarsCount = useQuickSummary
     ? Number(quickCounts.modelCars || 0)
     : localModelCarsCount;
-  const totalCount = comicsCount + figuresCount + mangaCount + modelCarsCount;
+  const totalCount = comicsCount + cardsCount + figuresCount + mangaCount + modelCarsCount;
 
   const quickTotal =
     useQuickSummary && quickSummary?.totalsByCurrency
@@ -200,6 +207,17 @@ export default function ChooseTypeScreen({
               overlayColor="rgba(37, 99, 235, 0.20)"
               titleShadow
               onPress={onSelectComics}
+            />
+            <CollectionCard
+              title={t('menu.type.cards')}
+              subtitle={t('chooseType.cards.subtitle')}
+              badgeText={t('chooseType.itemsCount', { count: cardsCount })}
+              badgeColor="#f59e0b"
+              iconName="layers"
+              backgroundSource={cardBackgroundCards}
+              overlayColor="rgba(245, 158, 11, 0.20)"
+              titleShadow
+              onPress={onSelectCards}
             />
             <CollectionCard
               title={t('menu.type.figures')}

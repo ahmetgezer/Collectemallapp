@@ -125,6 +125,32 @@ const DEFAULT_FIELDS = {
     },
     { id: 'notes', label: 'Notlar', type: 'textarea', required: false },
   ],
+
+  cards: [
+    { id: 'game', label: 'Oyun', type: 'text', required: true },
+    { id: 'setName', label: 'Set', type: 'text', required: true },
+    { id: 'cardNumber', label: 'Kart No', type: 'text', required: true },
+    { id: 'cardName', label: 'Kart Adı', type: 'text', required: true },
+    { id: 'rarity', label: 'Rarity', type: 'text', required: false },
+    {
+      id: 'condition',
+      label: 'Durum',
+      type: 'select',
+      options: ['Mint', 'Near Mint', 'Very Fine', 'Fine', 'Very Good', 'Good', 'Fair', 'Poor'],
+      required: false,
+    },
+    { id: 'graded', label: 'Graded', type: 'text', required: false },
+    { id: 'grade', label: 'Grade', type: 'text', required: false },
+    { id: 'price', label: 'Fiyat', type: 'number', required: false },
+    {
+      id: 'currency',
+      label: 'Para Birimi',
+      type: 'select',
+      options: ['USD', 'EUR', 'GBP', 'TRY'],
+      required: false,
+    },
+    { id: 'notes', label: 'Notlar', type: 'textarea', required: false },
+  ],
 };
 
 /**

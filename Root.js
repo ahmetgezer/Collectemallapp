@@ -5067,6 +5067,9 @@ export default function Root() {
               setRequireCollectionSelect(false);
               setView('modelcars_home');
             }}
+            onSelectCards={() => {
+              alertInfo(t('cards.comingSoon.title'), t('cards.comingSoon.message'));
+            }}
           />
         </Animated.View>
       </>

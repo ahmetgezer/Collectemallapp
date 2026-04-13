@@ -1,4 +1,5 @@
 import { useAppStore } from './slices/appSlice';
+import { useCardsStore } from './slices/cardsSlice';
 import { useComicsStore } from './slices/comicsSlice';
 import { useFiguresStore } from './slices/figuresSlice';
 import { useFiltersStore } from './slices/filtersSlice';
@@ -8,6 +9,7 @@ import { useModelCarsStore } from './slices/modelCarsSlice';
 
 export {
   useAppStore,
+  useCardsStore,
   useComicsStore,
   useFiguresStore,
   useFiltersStore,
@@ -19,6 +21,7 @@ export {
 export const hydrateAllStores = async () => {
   await Promise.all([
     useAppStore.getState().hydrate(),
+    useCardsStore.getState().hydrate(),
     useComicsStore.getState().hydrate(),
     useFiguresStore.getState().hydrate(),
     useMangaStore.getState().hydrate(),
@@ -34,16 +37,19 @@ export const hydrateAllStores = async () => {
       };
 
       const comicsAll = useComicsStore.getState().collection;
+      const cardsAll = useCardsStore.getState().cards;
       const figuresAll = useFiguresStore.getState().figures;
       const mangaAll = useMangaStore.getState().manga;
       const carsAll = useModelCarsStore.getState().modelCars;
 
       const comicsCount = comicsAll.filter((it) => !isSoftDeleted(it)).length;
+      const cardsCount = cardsAll.filter((it) => !isSoftDeleted(it)).length;
       const figuresCount = figuresAll.filter((it) => !isSoftDeleted(it)).length;
       const mangaCount = mangaAll.filter((it) => !isSoftDeleted(it)).length;
       const carsCount = carsAll.filter((it) => !isSoftDeleted(it)).length;
       const gradedCount = Object.keys(useGradingStore.getState().gradedItems || {}).length;
       console.log('[store] Comics:', comicsCount, `(total: ${comicsAll.length})`);
+      console.log('[store] Cards:', cardsCount, `(total: ${cardsAll.length})`);
       console.log('[store] Figures:', figuresCount, `(total: ${figuresAll.length})`);
       console.log('[store] Manga:', mangaCount, `(total: ${mangaAll.length})`);
       console.log('[store] Model Cars:', carsCount, `(total: ${carsAll.length})`);
@@ -52,6 +58,9 @@ export const hydrateAllStores = async () => {
         comics: comicsCount,
         comicsTotal: comicsAll.length,
         comicsDeleted: Math.max(0, comicsAll.length - comicsCount),
+        cards: cardsCount,
+        cardsTotal: cardsAll.length,
+        cardsDeleted: Math.max(0, cardsAll.length - cardsCount),
         figures: figuresCount,
         figuresTotal: figuresAll.length,
         figuresDeleted: Math.max(0, figuresAll.length - figuresCount),

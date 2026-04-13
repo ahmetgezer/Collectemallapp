@@ -35,6 +35,15 @@ export {
   useSelectedManga,
 } from '../../features/manga/hooks/useManga';
 
+// Cards hooks
+export {
+  useCards,
+  useCardsFavorites,
+  useCardsFilters,
+  useCardsUI,
+  useSelectedCard,
+} from '../../features/cards/hooks/useCards';
+
 // App hooks
 export {
   useApp,
