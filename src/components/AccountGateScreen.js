@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Image,
   ImageBackground,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -115,6 +116,7 @@ export default function AccountGateScreen({
 }) {
   const { t } = useTranslation();
   const scrollRef = React.useRef(null);
+  const inputOffsetsRef = React.useRef({});
   const [mode, setMode] = React.useState('signin'); // signin | signup | forgot
   const isSignup = mode === 'signup';
   const isForgot = mode === 'forgot';
@@ -127,6 +129,7 @@ export default function AccountGateScreen({
   const [fullName, setFullName] = React.useState('');
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
+  const [keyboardHeight, setKeyboardHeight] = React.useState(0);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState('');
 
@@ -138,6 +141,20 @@ export default function AccountGateScreen({
       setError(String(e?.message || e));
     }
   }, [onGoogle]);
+
+  const registerInputOffset = React.useCallback((key, y) => {
+    inputOffsetsRef.current[key] = y;
+  }, []);
+
+  const scrollToInput = React.useCallback((key) => {
+    const y = inputOffsetsRef.current[key];
+    if (typeof y !== 'number') return;
+    const offset = Platform.OS === 'android' ? 260 : 140;
+    const targetY = Math.max(0, y - offset);
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollTo?.({ y: targetY, animated: true });
+    });
+  }, []);
 
   const prefetchLocalAsset = React.useCallback((source) => {
     try {
@@ -161,6 +178,25 @@ export default function AccountGateScreen({
       });
     }
   }, [mode, prefetchLocalAsset]);
+
+  React.useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const handleShow = (event) => {
+      const nextHeight = event?.endCoordinates?.height ?? 0;
+      setKeyboardHeight(Math.max(0, nextHeight));
+    };
+    const handleHide = () => setKeyboardHeight(0);
+
+    const showSub = Keyboard.addListener(showEvent, handleShow);
+    const hideSub = Keyboard.addListener(hideEvent, handleHide);
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const canSubmit =
     email.trim().length > 0 &&
@@ -233,6 +269,11 @@ export default function AccountGateScreen({
     : isForgot
       ? forgotBackground
       : signInBackgrounds[signInBackgroundIndex] || signInBackgrounds[0];
+  const isKeyboardOpen = keyboardHeight > 0;
+  const isCompactSignIn = !isSignup && !isForgot && isKeyboardOpen;
+  const baseBottomPadding = isSignup || isForgot ? 50 : 70;
+  const androidKeyboardOffset =
+    Platform.OS === 'android' && keyboardHeight > 0 ? keyboardHeight + 12 : 0;
 
   React.useEffect(() => {
     const previous = previousBackgroundRef.current;
@@ -270,26 +311,27 @@ export default function AccountGateScreen({
         <View style={{ flex: 1, backgroundColor: 'rgba(54, 9, 122, 0.35)' }}>
           <KeyboardAvoidingView
             style={{ flex: 1 }}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           >
             <ScrollView
               ref={scrollRef}
               style={{ flex: 1 }}
+              keyboardDismissMode="on-drag"
               contentContainerStyle={
                 isSignup || isForgot
                   ? {
                       paddingTop: 75,
                       paddingHorizontal: 24,
-                      paddingBottom: 50,
+                      paddingBottom: baseBottomPadding + androidKeyboardOffset,
                       flexGrow: 1,
-                      justifyContent: 'space-between',
+                      justifyContent: 'flex-start',
                     }
                   : {
-                      paddingTop: 75,
+                      paddingTop: isCompactSignIn ? 16 : 75,
                       paddingHorizontal: 24,
-                      paddingBottom: 70,
+                      paddingBottom: baseBottomPadding + androidKeyboardOffset,
                       flexGrow: 1,
-                      justifyContent: 'space-between',
+                      justifyContent: 'flex-start',
                     }
               }
               keyboardShouldPersistTaps="handled"
@@ -300,18 +342,27 @@ export default function AccountGateScreen({
                 </View>
               ) : (
                 <View style={{ alignItems: 'center' }}>
-                  <Image source={gateLogoImage} style={gateLogoStyle} />
-                  <Text
-                    style={{
-                      marginTop: 6,
-                      color: 'rgba(255,255,255,0.85)',
-                      textAlign: 'center',
-                      lineHeight: 20,
-                      maxWidth: 420,
-                    }}
-                  >
-                    {t('account.gate.subtitle')}
-                  </Text>
+                  <Image
+                    source={gateLogoImage}
+                    style={
+                      isCompactSignIn
+                        ? { width: 230, height: 132, resizeMode: 'contain', marginBottom: 4 }
+                        : gateLogoStyle
+                    }
+                  />
+                  {!isCompactSignIn && (
+                    <Text
+                      style={{
+                        marginTop: 6,
+                        color: 'rgba(255,255,255,0.85)',
+                        textAlign: 'center',
+                        lineHeight: 20,
+                        maxWidth: 420,
+                      }}
+                    >
+                      {t('account.gate.subtitle')}
+                    </Text>
+                  )}
                 </View>
               )}
 
@@ -358,71 +409,80 @@ export default function AccountGateScreen({
                       </Text>
                     )}
 
-                    <Text style={{ color: '#ffffff', fontWeight: '900', marginBottom: 8 }}>
-                      {t('account.gate.fullNameLabel')}
-                    </Text>
-                    <TextInput
-                      value={fullName}
-                      onChangeText={setFullName}
-                      autoCapitalize="words"
-                      placeholder={t('account.gate.fullNamePlaceholder')}
-                      placeholderTextColor="rgba(0, 0, 0, 0.65)"
-                      style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.88)',
-                        borderRadius: 14,
-                        paddingHorizontal: 12,
-                        paddingVertical: 12,
-                        color: '#111827',
-                        borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.12)',
-                      }}
-                    />
+                    <View onLayout={(e) => registerInputOffset('signup_fullname', e.nativeEvent.layout.y)}>
+                      <Text style={{ color: '#ffffff', fontWeight: '900', marginBottom: 8 }}>
+                        {t('account.gate.fullNameLabel')}
+                      </Text>
+                      <TextInput
+                        value={fullName}
+                        onChangeText={setFullName}
+                        autoCapitalize="words"
+                        placeholder={t('account.gate.fullNamePlaceholder')}
+                        placeholderTextColor="rgba(0, 0, 0, 0.65)"
+                        onFocus={() => scrollToInput('signup_fullname')}
+                        style={{
+                          backgroundColor: 'rgba(255, 255, 255, 0.88)',
+                          borderRadius: 14,
+                          paddingHorizontal: 12,
+                          paddingVertical: 12,
+                          color: '#111827',
+                          borderWidth: 1,
+                          borderColor: 'rgba(255,255,255,0.12)',
+                        }}
+                      />
+                    </View>
 
                     <View style={{ height: 12 }} />
 
-                    <Text style={{ color: '#ffffff', fontWeight: '900', marginBottom: 8 }}>
-                      {t('account.fields.email')}
-                    </Text>
-                    <TextInput
-                      value={email}
-                      onChangeText={setEmail}
-                      autoCapitalize="none"
-                      keyboardType="email-address"
-                      placeholder={t('account.placeholders.email')}
-                      placeholderTextColor="rgba(0, 0, 0, 0.65)"
-                      style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.88)',
-                        borderRadius: 14,
-                        paddingHorizontal: 12,
-                        paddingVertical: 12,
-                        color: '#111827',
-                        borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.12)',
-                      }}
-                    />
+                    <View onLayout={(e) => registerInputOffset('signup_email', e.nativeEvent.layout.y)}>
+                      <Text style={{ color: '#ffffff', fontWeight: '900', marginBottom: 8 }}>
+                        {t('account.fields.email')}
+                      </Text>
+                      <TextInput
+                        value={email}
+                        onChangeText={setEmail}
+                        autoCapitalize="none"
+                        keyboardType="email-address"
+                        placeholder={t('account.placeholders.email')}
+                        placeholderTextColor="rgba(0, 0, 0, 0.65)"
+                        onFocus={() => scrollToInput('signup_email')}
+                        style={{
+                          backgroundColor: 'rgba(255, 255, 255, 0.88)',
+                          borderRadius: 14,
+                          paddingHorizontal: 12,
+                          paddingVertical: 12,
+                          color: '#111827',
+                          borderWidth: 1,
+                          borderColor: 'rgba(255,255,255,0.12)',
+                        }}
+                      />
+                    </View>
 
                     <View style={{ height: 12 }} />
 
-                    <Text style={{ color: '#ffffff', fontWeight: '900', marginBottom: 8 }}>
-                      {t('account.fields.password')}
-                    </Text>
-                    <TextInput
-                      value={password}
-                      onChangeText={setPassword}
-                      autoCapitalize="none"
-                      secureTextEntry
-                      placeholder={t('account.placeholders.password')}
-                      placeholderTextColor="rgba(0, 0, 0, 0.65)"
-                      style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.88)',
-                        borderRadius: 14,
-                        paddingHorizontal: 12,
-                        paddingVertical: 12,
-                        color: '#111827',
-                        borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.12)',
-                      }}
-                    />
+                    <View onLayout={(e) => registerInputOffset('signup_password', e.nativeEvent.layout.y)}>
+                      <Text style={{ color: '#ffffff', fontWeight: '900', marginBottom: 8 }}>
+                        {t('account.fields.password')}
+                      </Text>
+                      <TextInput
+                        value={password}
+                        onChangeText={setPassword}
+                        autoCapitalize="none"
+                        secureTextEntry
+                        placeholder={t('account.placeholders.password')}
+                        placeholderTextColor="rgba(0, 0, 0, 0.65)"
+                        onFocus={() => scrollToInput('signup_password')}
+                        style={{
+                          backgroundColor: 'rgba(255, 255, 255, 0.88)',
+                          borderRadius: 14,
+                          paddingHorizontal: 12,
+                          paddingVertical: 12,
+                          color: '#111827',
+                          borderWidth: 1,
+                          borderColor: 'rgba(255,255,255,0.12)',
+                        }}
+                      />
+                    </View>
 
                     <View style={{ height: 18 }} />
 
@@ -514,23 +574,26 @@ export default function AccountGateScreen({
 
                     <View style={{ height: 18 }} />
 
-                    <TextInput
-                      value={email}
-                      onChangeText={setEmail}
-                      autoCapitalize="none"
-                      keyboardType="email-address"
-                      placeholder={t('account.reset.emailPlaceholder')}
-                      placeholderTextColor="rgba(17, 11, 58, 0.65)"
-                      style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.88)',
-                        borderRadius: 14,
-                        paddingHorizontal: 12,
-                        paddingVertical: 12,
-                        color: '#111827',
-                        borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.12)',
-                      }}
-                    />
+                    <View onLayout={(e) => registerInputOffset('forgot_email', e.nativeEvent.layout.y)}>
+                      <TextInput
+                        value={email}
+                        onChangeText={setEmail}
+                        autoCapitalize="none"
+                        keyboardType="email-address"
+                        placeholder={t('account.reset.emailPlaceholder')}
+                        placeholderTextColor="rgba(17, 11, 58, 0.65)"
+                        onFocus={() => scrollToInput('forgot_email')}
+                        style={{
+                          backgroundColor: 'rgba(255, 255, 255, 0.88)',
+                          borderRadius: 14,
+                          paddingHorizontal: 12,
+                          paddingVertical: 12,
+                          color: '#111827',
+                          borderWidth: 1,
+                          borderColor: 'rgba(255,255,255,0.12)',
+                        }}
+                      />
+                    </View>
 
                     <View style={{ height: 18 }} />
 
@@ -565,7 +628,14 @@ export default function AccountGateScreen({
                   </View>
                 </View>
               ) : (
-                <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center', marginTop: 22 }}>
+                <View
+                  style={{
+                    width: '100%',
+                    maxWidth: 520,
+                    alignSelf: 'center',
+                    marginTop: isCompactSignIn ? 8 : 22,
+                  }}
+                >
                   {!!error && (
                     <Text
                       style={{
@@ -579,49 +649,55 @@ export default function AccountGateScreen({
                     </Text>
                   )}
 
-                  <Text style={{ color: '#ffffff', fontWeight: '900', marginBottom: 8 }}>
-                    {t('account.fields.email')}
-                  </Text>
-                  <TextInput
-                    value={email}
-                    onChangeText={setEmail}
-                    autoCapitalize="none"
-                    keyboardType="email-address"
-                    placeholder={t('account.gate.emailPlaceholder')}
-                    placeholderTextColor="rgba(17,24,39,0.45)"
-                    style={{
-                      backgroundColor: 'rgba(255,255,255,0.92)',
-                      borderRadius: 14,
-                      paddingHorizontal: 12,
-                      paddingVertical: 12,
-                      color: '#111827',
-                      borderWidth: 1,
-                      borderColor: 'rgba(255,255,255,0.18)',
-                    }}
-                  />
+                  <View onLayout={(e) => registerInputOffset('signin_email', e.nativeEvent.layout.y)}>
+                    <Text style={{ color: '#ffffff', fontWeight: '900', marginBottom: 8 }}>
+                      {t('account.fields.email')}
+                    </Text>
+                    <TextInput
+                      value={email}
+                      onChangeText={setEmail}
+                      autoCapitalize="none"
+                      keyboardType="email-address"
+                      placeholder={t('account.gate.emailPlaceholder')}
+                      placeholderTextColor="rgba(17,24,39,0.45)"
+                      onFocus={() => scrollToInput('signin_email')}
+                      style={{
+                        backgroundColor: 'rgba(255,255,255,0.92)',
+                        borderRadius: 14,
+                        paddingHorizontal: 12,
+                        paddingVertical: 12,
+                        color: '#111827',
+                        borderWidth: 1,
+                        borderColor: 'rgba(255,255,255,0.18)',
+                      }}
+                    />
+                  </View>
 
                   <View style={{ height: 12 }} />
 
-                  <Text style={{ color: '#ffffff', fontWeight: '900', marginBottom: 8 }}>
-                    {t('account.fields.password')}
-                  </Text>
-                  <TextInput
-                    value={password}
-                    onChangeText={setPassword}
-                    autoCapitalize="none"
-                    secureTextEntry
-                    placeholder={t('account.gate.passwordPlaceholder')}
-                    placeholderTextColor="rgba(17,24,39,0.45)"
-                    style={{
-                      backgroundColor: 'rgba(255,255,255,0.92)',
-                      borderRadius: 14,
-                      paddingHorizontal: 12,
-                      paddingVertical: 12,
-                      color: '#111827',
-                      borderWidth: 1,
-                      borderColor: 'rgba(255,255,255,0.18)',
-                    }}
-                  />
+                  <View onLayout={(e) => registerInputOffset('signin_password', e.nativeEvent.layout.y)}>
+                    <Text style={{ color: '#ffffff', fontWeight: '900', marginBottom: 8 }}>
+                      {t('account.fields.password')}
+                    </Text>
+                    <TextInput
+                      value={password}
+                      onChangeText={setPassword}
+                      autoCapitalize="none"
+                      secureTextEntry
+                      placeholder={t('account.gate.passwordPlaceholder')}
+                      placeholderTextColor="rgba(17,24,39,0.45)"
+                      onFocus={() => scrollToInput('signin_password')}
+                      style={{
+                        backgroundColor: 'rgba(255,255,255,0.92)',
+                        borderRadius: 14,
+                        paddingHorizontal: 12,
+                        paddingVertical: 12,
+                        color: '#111827',
+                        borderWidth: 1,
+                        borderColor: 'rgba(255,255,255,0.18)',
+                      }}
+                    />
+                  </View>
 
                   <View style={{ height: 10 }} />
 

@@ -38,6 +38,7 @@
     "free-store": {
       "releaseChannel": "production",
       "distribution": "store",
+      "autoIncrement": true,
       "android": {
         "gradleCommand": ":app:bundleRelease",
         "credentialsSource": "local"
