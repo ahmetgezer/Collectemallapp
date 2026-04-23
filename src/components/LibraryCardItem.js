@@ -25,7 +25,7 @@ function toTitleCase(value, locale) {
       result += ch;
     }
 
-    if (/[\\s\\-–—\\/|:;,.!?()\\[\\]{}'\"…]/.test(ch)) {
+    if (/[\\s\\-–—\\/|:;,.!?()\\[\\]{}'"…]/.test(ch)) {
       shouldCapitalize = true;
     }
   }
@@ -167,6 +167,22 @@ const CardItem = React.memo(
           }
           if (item?.edition) entries.push({ label: String(item.edition), tone: 'purple' });
           if (item?.demographic) entries.push({ label: String(item.demographic), tone: 'info' });
+        } else if (itemType === 'cards') {
+          const gameLabel = String(item?.game || '').trim();
+          const rarityLabel = String(item?.rarity || '').trim();
+          const setName = String(item?.setName || '').trim();
+          const setCode = String(item?.setCode || '')
+            .trim()
+            .toUpperCase();
+          const cardNo = String(item?.cardNumber || '').trim();
+          const setOrCode = setName || setCode;
+          const setLabel = setOrCode && cardNo
+            ? `${setOrCode} • #${cardNo}`
+            : setOrCode || (cardNo ? `#${cardNo}` : '');
+
+          if (gameLabel) entries.push({ label: gameLabel, tone: 'teal' });
+          if (setLabel) entries.push({ label: setLabel, tone: 'purple' });
+          if (rarityLabel) entries.push({ label: rarityLabel, tone: 'success' });
         } else {
           if (item?.brand) entries.push({ label: String(item.brand), tone: 'teal' });
           if (item?.line || item?.series) {

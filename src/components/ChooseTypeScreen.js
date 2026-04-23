@@ -20,7 +20,7 @@ const cardBackgroundComics = require('../../assets/images/choose_screen_back1.pn
 const cardBackgroundFigures = require('../../assets/images/choose_screen_back2.png');
 const cardBackgroundManga = require('../../assets/images/choose_screen_back3.png');
 const cardBackgroundModelCars = require('../../assets/images/choose_screen_back4.png');
-const cardBackgroundCards = require('../../assets/images/choose_screen_back2.png');
+const cardBackgroundCards = require('../../assets/images/kart-ekran.png');
 
 function isSoftDeleted(item) {
   const deletedAt = Number(item?.deletedAt || item?.deleted_at || 0);
@@ -198,6 +198,17 @@ export default function ChooseTypeScreen({
 
           <View style={styles.cardStack}>
             <CollectionCard
+              title={t('menu.type.figures')}
+              subtitle={t('chooseType.figures.subtitle')}
+              badgeText={t('chooseType.itemsCount', { count: figuresCount })}
+              badgeColor="#7c3aed"
+              iconName="package"
+              backgroundSource={cardBackgroundFigures}
+              overlayColor="rgba(124, 58, 237, 0.22)"
+              titleShadow
+              onPress={onSelectFigures}
+            />
+            <CollectionCard
               title={t('menu.type.comics')}
               subtitle={t('chooseType.comics.subtitle')}
               badgeText={t('chooseType.itemsCount', { count: comicsCount })}
@@ -218,17 +229,6 @@ export default function ChooseTypeScreen({
               overlayColor="rgba(245, 158, 11, 0.20)"
               titleShadow
               onPress={onSelectCards}
-            />
-            <CollectionCard
-              title={t('menu.type.figures')}
-              subtitle={t('chooseType.figures.subtitle')}
-              badgeText={t('chooseType.itemsCount', { count: figuresCount })}
-              badgeColor="#7c3aed"
-              iconName="package"
-              backgroundSource={cardBackgroundFigures}
-              overlayColor="rgba(124, 58, 237, 0.22)"
-              titleShadow
-              onPress={onSelectFigures}
             />
             <CollectionCard
               title={t('menu.type.manga')}
@@ -306,11 +306,11 @@ const styles = StyleSheet.create({
   appTitle: { color: '#ffffff', fontWeight: '700', fontSize: 16, letterSpacing: -0.2 },
 
   gateLogo: {
-    width: 220,
-    height: 160,
+    width: 150,
+    height: 100,
     alignSelf: 'center',
-    marginTop: 30,
-    marginBottom: -2,
+    marginTop: 16,
+    marginBottom: -8,
   },
   greeting: { color: '#ffffff', marginTop: 35, fontSize: 20, fontWeight: '900' },
   summaryLine: { marginTop: 8, color: 'rgba(255,255,255,0.68)', fontSize: 13 },

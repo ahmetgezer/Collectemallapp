@@ -1,7 +1,7 @@
 // src/components/AnimatedModal.js - Modal with smooth animations
 
 import { useEffect, useRef } from 'react';
-import { Animated, Modal, Pressable } from 'react-native';
+import { Animated, Modal, Pressable, View } from 'react-native';
 
 /**
  * 🎭 AnimatedModal - Modal with fade and scale animations
@@ -72,23 +72,28 @@ export default function AnimatedModal({
           opacity,
         }}
       >
+        {/* Backdrop close layer */}
         <Pressable
-          style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}
+          style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
           onPress={onClose}
+        />
+
+        {/* Content layer (separate from backdrop to avoid event-pooling warnings) */}
+        <View
+          style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}
+          pointerEvents="box-none"
         >
-          <Pressable onPress={(e) => e.stopPropagation()}>
-            <Animated.View
-              style={[
-                {
-                  transform: [{ scale }],
-                },
-                contentStyle,
-              ]}
-            >
-              {children}
-            </Animated.View>
-          </Pressable>
-        </Pressable>
+          <Animated.View
+            style={[
+              {
+                transform: [{ scale }],
+              },
+              contentStyle,
+            ]}
+          >
+            {children}
+          </Animated.View>
+        </View>
       </Animated.View>
     </Modal>
   );

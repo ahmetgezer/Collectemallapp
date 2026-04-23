@@ -185,21 +185,27 @@ export default function AccordionMenu(props) {
           theme={theme}
         >
           <Row
+            icon="🧸"
+            label={t('menu.type.figures')}
+            onPress={() => onChangeType?.('figures')}
+            theme={theme}
+          />
+          <Row
             icon="📚"
             label={t('menu.type.comics')}
             onPress={() => onChangeType?.('comics')}
             theme={theme}
           />
           <Row
-            icon="📖"
-            label={t('menu.type.manga')}
-            onPress={() => onChangeType?.('manga')}
+            icon="🃏"
+            label={t('menu.type.cards')}
+            onPress={() => onChangeType?.('cards')}
             theme={theme}
           />
           <Row
-            icon="🧸"
-            label={t('menu.type.figures')}
-            onPress={() => onChangeType?.('figures')}
+            icon="📖"
+            label={t('menu.type.manga')}
+            onPress={() => onChangeType?.('manga')}
             theme={theme}
           />
           <Row
@@ -407,13 +413,3 @@ export default function AccordionMenu(props) {
     </View>
   );
 }
-
-
-
-
-
-
-
-
-
-

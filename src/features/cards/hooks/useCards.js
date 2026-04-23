@@ -37,16 +37,28 @@ export const useCardsFavorites = () => {
 };
 
 export const useCardsFilters = () => {
-  const filters = useCardsStore((state) => ({
-    query: state.query,
-    favOnly: state.favOnly,
-    gameFilter: state.gameFilter,
-    setFilter: state.setFilter,
-    rarityFilter: state.rarityFilter,
-    conditionFilter: state.conditionFilter,
-    gradedFilter: state.gradedFilter,
-    sortKey: state.sortKey,
-  }));
+  const query = useCardsStore((state) => state.query);
+  const favOnly = useCardsStore((state) => state.favOnly);
+  const gameFilter = useCardsStore((state) => state.gameFilter);
+  const setFilter = useCardsStore((state) => state.setFilter);
+  const rarityFilter = useCardsStore((state) => state.rarityFilter);
+  const conditionFilter = useCardsStore((state) => state.conditionFilter);
+  const gradedFilter = useCardsStore((state) => state.gradedFilter);
+  const sortKey = useCardsStore((state) => state.sortKey);
+
+  const filters = React.useMemo(
+    () => ({
+      query,
+      favOnly,
+      gameFilter,
+      setFilter,
+      rarityFilter,
+      conditionFilter,
+      gradedFilter,
+      sortKey,
+    }),
+    [query, favOnly, gameFilter, setFilter, rarityFilter, conditionFilter, gradedFilter, sortKey]
+  );
 
   const setQuery = useCardsStore((state) => state.setQuery);
   const setFavOnly = useCardsStore((state) => state.setFavOnly);
@@ -105,4 +117,3 @@ export const useSelectedCard = () => {
   const selectedCard = cards.find((item) => item.id === selected);
   return selectedCard || null;
 };
-

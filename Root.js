@@ -40,11 +40,13 @@ import AppTopBar from './src/components/AppTopBar';
 import BatchAddScreen from './src/components/BatchAddScreen';
 import ComicForm from './src/components/ComicForm';
 import MangaForm from './src/components/MangaForm';
+import CardForm from './src/components/CardForm';
 import ComicGlossary from './src/components/ComicGlossary';
 import MangaGlossary from './src/components/MangaGlossary';
 import ComicNews from './src/components/ComicNews';
 import CurrencyQuickToggle from './src/components/CurrencyQuickToggle';
 import ComicDetails from './src/components/details/ComicDetails';
+import CardDetails from './src/components/details/CardDetails';
 import FigureDetails from './src/components/details/FigureDetails';
 import MangaDetails from './src/components/details/MangaDetails';
 import ModelCarDetails from './src/components/details/ModelCarDetails';
@@ -69,6 +71,7 @@ import HelpScreen from './src/screens/HelpScreen';
 import FiguresModelCarsHomeScreen from './src/screens/FiguresModelCarsHomeScreen';
 import ComicsLibraryScreen from './src/screens/ComicsLibraryScreen';
 import MangaLibraryScreen from './src/screens/MangaLibraryScreen';
+import CardsLibraryScreen from './src/screens/CardsLibraryScreen';
 import EdgeSwipeCatcher from './src/components/EdgeSwipeCatcher';
 import MiniViewToggle from './src/components/MiniViewToggle';
 import ModelCarForm from './src/components/ModelCarForm';
@@ -83,6 +86,7 @@ import SmartDuplicateModal from './src/components/SmartDuplicateModal';
 import SkeletonLoader from './src/components/SkeletonLoader';
 import PageHeader from './src/components/PageHeader';
 import StatsComics from './src/components/stats/StatsComics';
+import StatsCards from './src/components/stats/StatsCards';
 import StatsFigures from './src/components/stats/StatsFigures';
 import StatsModelCars from './src/components/stats/StatsModelCars';
 import { Env } from './src/config/env';
@@ -175,6 +179,10 @@ try {
 
 // ZUSTAND STORE IMPORTS
 import {
+  useCards,
+  useCardsFilters,
+  useCardsFavorites,
+  useCardsUI,
   useComics,
   useComicsFavorites,
   useFigures,
@@ -188,6 +196,7 @@ import {
 import {
   hydrateAllStores,
   useAppStore,
+  useCardsStore,
   useFiguresStore,
   useMangaStore,
   useModelCarsStore,
@@ -740,6 +749,10 @@ export default function Root() {
       useComicsStore.getState().setFavorites([]);
     } catch {}
     try {
+      useCardsStore.getState().setCards([]);
+      useCardsStore.getState().setFavorites([]);
+    } catch {}
+    try {
       useFiguresStore.getState().setFigures([]);
       useFiguresStore.getState().setFavorites([]);
     } catch {}
@@ -1102,6 +1115,16 @@ export default function Root() {
   } = useComics();
   const { toggleFavorite: toggleComicFavorite } = useComicsFavorites();
 
+  // Cards hooks
+  const {
+    cards,
+    setCards: setCardsInStore,
+    addCard: addCardToStore,
+    updateCard: updateCardInStore,
+    deleteCard: deleteCardFromStore,
+  } = useCards();
+  const { favorites: cardFavorites, toggleFavorite: toggleCardFavorite } = useCardsFavorites();
+
   // Figures hooks
   const {
     figures,
@@ -1135,6 +1158,13 @@ export default function Root() {
     deleteManga: deleteMangaFromStore,
   } = useManga();
   const { favorites: mangaFavorites, toggleFavorite: toggleMangaFavorite } = useMangaFavorites();
+  const { filters: cardFilters, ...cardFilterActions } = useCardsFilters();
+  const {
+    viewMode: viewModeCards,
+    setViewMode: setViewModeCards,
+    filtersOpen: filtersOpenCards,
+    setFiltersOpen: setFiltersOpenCards,
+  } = useCardsUI();
   const { viewMode: viewModeManga } = useMangaUI();
 
   // Grading store actions
@@ -1326,6 +1356,8 @@ export default function Root() {
   const favorites =
     collectionType === 'comics'
       ? comicFavorites
+      : collectionType === 'cards'
+        ? cardFavorites
       : collectionType === 'figures'
         ? figureFavorites
         : collectionType === 'manga'
@@ -1337,11 +1369,12 @@ export default function Root() {
 
   const totalFavoritesCount = React.useMemo(() => {
     const a = Array.isArray(comicFavorites) ? comicFavorites.length : 0;
-    const b = Array.isArray(figureFavorites) ? figureFavorites.length : 0;
-    const c = Array.isArray(carFavorites) ? carFavorites.length : 0;
-    const d = Array.isArray(mangaFavorites) ? mangaFavorites.length : 0;
-    return a + b + c + d;
-  }, [carFavorites, comicFavorites, figureFavorites, mangaFavorites]);
+    const b = Array.isArray(cardFavorites) ? cardFavorites.length : 0;
+    const c = Array.isArray(figureFavorites) ? figureFavorites.length : 0;
+    const d = Array.isArray(carFavorites) ? carFavorites.length : 0;
+    const e = Array.isArray(mangaFavorites) ? mangaFavorites.length : 0;
+    return a + b + c + d + e;
+  }, [carFavorites, cardFavorites, comicFavorites, figureFavorites, mangaFavorites]);
 
   const profileCompleteForBadges = React.useMemo(() => {
     const firstName = String(userProfile?.firstName ?? '').trim();
@@ -2067,6 +2100,7 @@ export default function Root() {
     (nextView) => {
       const allowOfflineAdd =
         nextView === 'addItem' ||
+        nextView === 'addCard' ||
         nextView === 'addFigure' ||
         nextView === 'addModelCar' ||
         nextView === 'addManga';
@@ -2189,6 +2223,30 @@ export default function Root() {
     enableBadgePopups();
     // ? Sadece store'dan sil
     await deleteModelCarFromStore(id);
+  };
+
+  const addCard = async (item) => {
+    if (!ensureOnlineForWrite({ allowOfflineAdd: true })) return;
+    enableBadgePopups();
+    const now = nowTs();
+    await addCardToStore({
+      ...(item || {}),
+      createdAt: item?.createdAt || now,
+      updatedAt: now,
+      collectionType: 'cards',
+    });
+  };
+
+  const updateCard = async (id, updated) => {
+    if (!ensureOnlineForWrite()) return;
+    enableBadgePopups();
+    await updateCardInStore(id, { ...(updated || {}), updatedAt: nowTs(), collectionType: 'cards' });
+  };
+
+  const delCard = async (id) => {
+    if (!ensureOnlineForWrite()) return;
+    enableBadgePopups();
+    await deleteCardFromStore(id);
   };
 
   // çeviri ayarı + cache
@@ -3058,6 +3116,12 @@ export default function Root() {
     setView('manga_home');
   }, [clearAllFilters]);
 
+  const goCardsHome = React.useCallback(() => {
+    clearAllFilters();
+    setSearchOpen(false);
+    setView('cards_home');
+  }, [clearAllFilters]);
+
   const goFiguresHome = React.useCallback(() => {
     clearAllFilters();
     setSearchOpen(false);
@@ -3755,6 +3819,8 @@ export default function Root() {
     // Store-only update (by collection type)
     if (collectionType === 'comics') {
       toggleComicFavorite(id);
+    } else if (collectionType === 'cards') {
+      toggleCardFavorite(id);
     } else if (collectionType === 'manga') {
       toggleMangaFavorite(id);
     } else if (collectionType === 'figures') {
@@ -4788,12 +4854,15 @@ export default function Root() {
       destructive: true,
       onConfirm: async () => {
         setCollectionInStore([]);
+        setCardsInStore([]);
         setFiguresInStore([]);
         setModelCarsInStore([]);
         // Favorites artk her store'da ayr
         await storage.del('collection');
+        await storage.del('cards');
         await storage.del('figures');
         await storage.del('favorites');
+        await storage.del('favorites_cards');
         alertInfo(t('reset.done.title'));
         setView('chooseType');
       },
@@ -4815,6 +4884,13 @@ export default function Root() {
   /* ------------------------- UI ------------------------- */
   const isComics = collectionType === 'comics';
   const isManga = collectionType === 'manga';
+  const resolveHomeView = React.useCallback(() => {
+    if (collectionType === 'modelcars') return 'modelcars_home';
+    if (collectionType === 'comics') return 'library';
+    if (collectionType === 'cards') return 'cards_home';
+    if (collectionType === 'manga') return 'manga_home';
+    return 'figures_home';
+  }, [collectionType]);
 
   /* Top bar artık AppTopBar bileşeniyle render ediliyor */
 
@@ -5068,7 +5144,10 @@ export default function Root() {
               setView('modelcars_home');
             }}
             onSelectCards={() => {
-              alertInfo(t('cards.comingSoon.title'), t('cards.comingSoon.message'));
+              initialRouteSetRef.current = true;
+              setCollectionType('cards');
+              setRequireCollectionSelect(false);
+              setView('cards_home');
             }}
           />
         </Animated.View>
@@ -5144,11 +5223,7 @@ export default function Root() {
                 setPinLockUntil(0);
                 await storage.set('pinLockData', { attempts: 0, until: 0 });
 
-                const startView = collectionType
-                  ? collectionType === 'comics'
-                    ? 'library'
-                    : 'figures_home'
-                  : 'chooseType';
+                const startView = collectionType ? resolveHomeView() : 'chooseType';
                 setView(startView);
                 setPinInput('');
               } else {
@@ -5443,6 +5518,14 @@ export default function Root() {
               ? searchField
                 ? t('search.byField', { field: FIELD_LABEL('figures', searchField) })
                 : t('search.placeholder.figures')
+              : collectionType === 'cards'
+                ? searchField
+                  ? t('search.byField', { field: FIELD_LABEL('cards', searchField) })
+                  : t('search.placeholder.cards', { defaultValue: 'Kart ara...' })
+              : collectionType === 'modelcars'
+                ? searchField
+                  ? t('search.byField', { field: FIELD_LABEL('modelcars', searchField) })
+                  : t('search.placeholder.modelcars')
               : searchField
                 ? t('search.byField', { field: FIELD_LABEL('comics', searchField) })
                 : t('search.placeholder.comics')
@@ -5454,6 +5537,7 @@ export default function Root() {
           }}
           onPressSearch={() => {
             if (collectionType === 'comics') setView('library');
+            if (collectionType === 'cards') setView('cards_home');
             if (collectionType === 'figures') setView('figures_home');
             if (collectionType === 'modelcars') setView('modelcars_home');
             setSearchOpen(true);
@@ -5470,6 +5554,8 @@ export default function Root() {
               ? 'modelcars'
               : collectionType === 'figures'
                 ? 'figures'
+                : collectionType === 'cards'
+                  ? 'cards'
                 : 'comics'
           }
           searchField={searchField}
@@ -5509,6 +5595,8 @@ export default function Root() {
                 closeMenu();
                 if (view === 'library') {
                   setFiltersOpen(true);
+                } else if (view === 'cards_home') {
+                  setFiltersOpenCards(true);
                 } else if (view === 'figures_home') {
                   setFiltersOpenFig(true);
                 } else if (view === 'modelcars_home') {
@@ -5673,6 +5761,9 @@ export default function Root() {
                 if (type === 'comics') {
                   setCollectionType('comics');
                   setView('library');
+                } else if (type === 'cards') {
+                  setCollectionType('cards');
+                  setView('cards_home');
                 } else if (type === 'figures') {
                   setCollectionType('figures');
                   setView('figures_home');
@@ -6236,6 +6327,48 @@ export default function Root() {
         />
       )}
 
+      {/* Cards List */}
+      {collectionType === 'cards' && view === 'cards_home' && (
+        <CardsLibraryScreen
+          theme={theme}
+          cards={cards}
+          query={query}
+          searchOpen={searchOpen}
+          showSummary={showSummary}
+          displayCcy={displayCcy}
+          fx={fx}
+          favorites={cardFavorites}
+          listPerfProps={listPerfProps}
+          viewMode={viewModeCards}
+          setViewMode={setViewModeCards}
+          onToggleFav={toggleFav}
+          onClearSearch={() => {
+            setQuery('');
+            setSearchOpen(false);
+          }}
+          setSelected={setSelected}
+          setView={setView}
+          openWriteView={openWriteView}
+          filtersOpen={filtersOpenCards}
+          setFiltersOpen={setFiltersOpenCards}
+          favOnly={cardFilters.favOnly}
+          setFavOnly={cardFilterActions.setFavOnly}
+          gameFilter={cardFilters.gameFilter}
+          setGameFilter={cardFilterActions.setGameFilter}
+          setFilter={cardFilters.setFilter}
+          setSetFilter={cardFilterActions.setSetFilter}
+          rarityFilter={cardFilters.rarityFilter}
+          setRarityFilter={cardFilterActions.setRarityFilter}
+          conditionFilter={cardFilters.conditionFilter}
+          setConditionFilter={cardFilterActions.setConditionFilter}
+          gradedFilter={cardFilters.gradedFilter}
+          setGradedFilter={cardFilterActions.setGradedFilter}
+          sortKey={cardFilters.sortKey}
+          setSortKey={cardFilterActions.setSortKey}
+          clearAllFilters={cardFilterActions.clearAllFilters}
+        />
+      )}
+
       {/* Manga List */}
       {collectionType === 'manga' && view === 'manga_home' && (
         <MangaLibraryScreen
@@ -6257,6 +6390,82 @@ export default function Root() {
           openWriteView={openWriteView}
         />
       )}
+
+      {/* Cards Add/Edit */}
+      {collectionType === 'cards' && (view === 'addCard' || view === 'edit_card') && (
+        <CardForm
+          theme={theme}
+          usdRate={Number(fx?.USDTRY || 0)}
+          initial={view === 'edit_card' ? ensureArray(cards).find((x) => x.id === selected) : null}
+          onCancel={() => {
+            setView(view === 'addCard' ? 'cards_home' : 'cardDetail');
+          }}
+          onSave={async (form) => {
+            try {
+              if (view === 'addCard') {
+                await addCard(form);
+                setSearchOpen(false);
+                setQuery('');
+                setView('cards_home');
+              } else if (selected) {
+                await updateCard(selected, form);
+                setView('cardDetail');
+              }
+            } catch (err) {
+              alertImportant(t('error.title'), String(err?.message || err));
+            }
+          }}
+          onDelete={() => {
+            if (!selected) return;
+            openConfirm({
+              title: t('common.delete'),
+              message: t('cards.deleteConfirm', { defaultValue: 'Delete this card?' }),
+              confirmText: t('common.delete'),
+              cancelText: t('common.cancel'),
+              destructive: true,
+              onConfirm: async () => {
+                await delCard(selected);
+                setSelected(null);
+                setView('cards_home');
+              },
+            });
+          }}
+        />
+      )}
+
+      {/* Card Detail */}
+      {collectionType === 'cards' &&
+        view === 'cardDetail' &&
+        (() => {
+          const it = ensureArray(cards).find((x) => x.id === selected);
+          if (!it) return null;
+          return (
+            <CardDetails
+              it={it}
+              theme={theme}
+              fx={fx}
+              displayCcy={displayCcy}
+              isFav={ensureArray(cardFavorites).includes(it.id)}
+              onBack={goCardsHome}
+              onEdit={() => openWriteView('edit_card')}
+              onDelete={() => {
+                openConfirm({
+                  title: t('common.delete'),
+                  message: t('cards.deleteConfirm', { defaultValue: 'Delete this card?' }),
+                  confirmText: t('common.delete'),
+                  cancelText: t('common.cancel'),
+                  destructive: true,
+                  onConfirm: async () => {
+                    await delCard(it.id);
+                    setSelected(null);
+                    setView('cards_home');
+                  },
+                });
+              }}
+              onToggleFav={() => toggleFav(it.id)}
+            />
+          );
+        })()}
 
       {/* Manga Add/Edit */}
       {collectionType === 'manga' && (view === 'addManga' || view === 'edit_manga') && (
@@ -6871,10 +7080,12 @@ export default function Root() {
           theme={theme}
           collectionType={collectionType}
           collection={collection}
+          cards={cards}
           manga={manga}
           figures={figures}
           modelCars={modelCars}
           favorites={favorites}
+          cardFavorites={cardFavorites}
           figureFavorites={figureFavorites}
           modelCarFavorites={modelCarFavorites}
           favoritesListPerfProps={favoritesListPerfProps}
@@ -6887,13 +7098,25 @@ export default function Root() {
 
       {/* İstatistik */}
       {view === 'stats' && (
-        <StatsComics
-          list={collectionType === 'manga' ? ensureArray(manga) : collection}
-          favorites={favorites}
-          theme={theme}
-          fx={fx}
-          displayCcy={displayCcy}
-        />
+        <>
+          {collectionType === 'cards' ? (
+            <StatsCards
+              list={ensureArray(cards)}
+              favorites={cardFavorites}
+              theme={theme}
+              fx={fx}
+              displayCcy={displayCcy}
+            />
+          ) : (
+            <StatsComics
+              list={collectionType === 'manga' ? ensureArray(manga) : collection}
+              favorites={favorites}
+              theme={theme}
+              fx={fx}
+              displayCcy={displayCcy}
+            />
+          )}
+        </>
       )}
 
       {view === 'fig_stats' && (
@@ -6926,8 +7149,7 @@ export default function Root() {
           pageContentStyle={pageContentStyle}
           renderPageHeader={renderPageHeader}
           onBack={() => {
-            if (!navGoBack())
-              setView(isComics ? 'library' : isManga ? 'manga_home' : 'figures_home');
+            if (!navGoBack()) setView(resolveHomeView());
           }}
           applyDedupe={applyDedupe}
           collection={collection}
@@ -6942,16 +7164,7 @@ export default function Root() {
         <SettingsScreen
           theme={theme}
           onExit={() => {
-            if (!navGoBack())
-              setView(
-                collectionType === 'modelcars'
-                  ? 'modelcars_home'
-                  : isComics
-                    ? 'library'
-                    : isManga
-                      ? 'manga_home'
-                      : 'figures_home'
-              );
+            if (!navGoBack()) setView(resolveHomeView());
           }}
           pref={pref}
           setThemePref={setThemePref}
@@ -6983,16 +7196,7 @@ export default function Root() {
           pageScrollStyle={pageScrollStyle}
           pageContentStyle={pageContentStyle}
           onBack={() => {
-            if (!navGoBack())
-              setView(
-                collectionType === 'modelcars'
-                  ? 'modelcars_home'
-                  : isComics
-                    ? 'library'
-                    : isManga
-                      ? 'manga_home'
-                      : 'figures_home'
-              );
+            if (!navGoBack()) setView(resolveHomeView());
           }}
         />
       )}
@@ -7003,16 +7207,7 @@ export default function Root() {
           mode={view}
           theme={theme}
           onBack={() => {
-            if (!navGoBack())
-              setView(
-                collectionType === 'modelcars'
-                  ? 'modelcars_home'
-                  : isComics
-                    ? 'library'
-                    : isManga
-                      ? 'manga_home'
-                      : 'figures_home'
-              );
+            if (!navGoBack()) setView(resolveHomeView());
           }}
           Button={Button}
           drive={drive}
@@ -7043,16 +7238,7 @@ export default function Root() {
           mode={view}
           theme={theme}
           onBack={() => {
-            if (!navGoBack())
-              setView(
-                collectionType === 'modelcars'
-                  ? 'modelcars_home'
-                  : isComics
-                    ? 'library'
-                    : isManga
-                      ? 'manga_home'
-                      : 'figures_home'
-              );
+            if (!navGoBack()) setView(resolveHomeView());
           }}
           Button={Button}
           drive={drive}
@@ -7082,16 +7268,7 @@ export default function Root() {
           mode={view}
           theme={theme}
           onBack={() => {
-            if (!navGoBack())
-              setView(
-                collectionType === 'modelcars'
-                  ? 'modelcars_home'
-                  : isComics
-                    ? 'library'
-                    : isManga
-                      ? 'manga_home'
-                      : 'figures_home'
-              );
+            if (!navGoBack()) setView(resolveHomeView());
           }}
           Button={Button}
           drive={drive}
@@ -7121,16 +7298,7 @@ export default function Root() {
           mode={view}
           theme={theme}
           onBack={() => {
-            if (!navGoBack())
-              setView(
-                collectionType === 'modelcars'
-                  ? 'modelcars_home'
-                  : isComics
-                    ? 'library'
-                    : isManga
-                      ? 'manga_home'
-                      : 'figures_home'
-              );
+            if (!navGoBack()) setView(resolveHomeView());
           }}
           Button={Button}
           drive={drive}
@@ -7162,15 +7330,7 @@ export default function Root() {
           setPasteBuf={setPasteBuf}
           onCancel={() => {
             setPasteBuf('');
-            setView(
-              collectionType === 'modelcars'
-                ? 'modelcars_home'
-                : isComics
-                  ? 'library'
-                  : isManga
-                    ? 'manga_home'
-                    : 'figures_home'
-            );
+            setView(resolveHomeView());
           }}
           onApply={(text, type) => applyBatchCSV(text, type)}
         />
@@ -8037,7 +8197,47 @@ export default function Root() {
                           onPress: () => setView('stats'),
                         },
                       ]
-                    : collectionType === 'figures'
+                    : collectionType === 'cards'
+                      ? [
+                          {
+                            key: 'home',
+                            label: t('bottomBar.collection'),
+                            icon: 'book-open',
+                            active: ['cards_home', 'cardDetail', 'edit_card', 'addCard'].includes(
+                              view
+                            ),
+                            onPress: goCardsHome,
+                          },
+                          {
+                            key: 'search',
+                            label: t('bottomBar.search'),
+                            icon: 'search',
+                            active: searchOpen === true,
+                            onPress: () => setSearchOpen((v) => !v),
+                          },
+                          {
+                            key: 'add',
+                            label: t('common.add'),
+                            icon: 'plus',
+                            active: view === 'addCard',
+                            onPress: () => openWriteView('addCard'),
+                          },
+                          {
+                            key: 'fav',
+                            label: t('bottomBar.favorites'),
+                            icon: 'heart',
+                            active: view === 'favorites',
+                            onPress: () => setView('favorites'),
+                          },
+                          {
+                            key: 'me',
+                            label: t('bottomBar.stats'),
+                            icon: 'bar-chart-2',
+                            active: view === 'stats',
+                            onPress: () => setView('stats'),
+                          },
+                        ]
+                      : collectionType === 'figures'
                       ? [
                           {
                             key: 'home',

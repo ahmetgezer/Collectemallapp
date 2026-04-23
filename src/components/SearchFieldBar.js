@@ -33,6 +33,20 @@ const SEARCH_FIELDS = {
     { key: 'color' },
     { key: 'year' },
   ],
+
+  cards: [
+    { key: 'all' },
+    { key: 'cardName' },
+    { key: 'game' },
+    { key: 'setCode' },
+    { key: 'setName' },
+    { key: 'cardNumber' },
+    { key: 'barcode' },
+    { key: 'rarity' },
+    { key: 'condition' },
+    { key: 'graded' },
+    { key: 'grade' },
+  ],
 };
 
 const FIELD_LABEL = (type, key) => {

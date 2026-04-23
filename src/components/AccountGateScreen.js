@@ -26,6 +26,7 @@ const signInBackgrounds = [
   require('../../assets/images/signin-bg-4.png'),
   require('../../assets/images/signin-bg-5.png'),
   require('../../assets/images/signin-bg-6.png'),
+  require('../../assets/images/cardback1.png'),
 ];
 const signUpBackground = require('../../assets/images/onboarding-1.png');
 const forgotBackground = require('../../assets/images/onboarding-bg.png');

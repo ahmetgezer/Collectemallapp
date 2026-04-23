@@ -24,6 +24,13 @@ export default function AnimatedPressable({
   ...props
 }) {
   const scaleAnim = useRef(new Animated.Value(1)).current;
+  const persistSyntheticEvent = (event) => {
+    if (event && typeof event.persist === 'function') {
+      event.persist();
+    }
+    return event;
+  };
+
   const normalizedChildren = React.useMemo(
     () =>
       React.Children.map(children, (child) => {
@@ -36,6 +43,7 @@ export default function AnimatedPressable({
   );
 
   const handlePressIn = (e) => {
+    const event = persistSyntheticEvent(e);
     Animated.spring(scaleAnim, {
       toValue: scaleValue,
       friction: 3,
@@ -50,22 +58,28 @@ export default function AnimatedPressable({
       } catch {}
     }
 
-    onPressIn?.(e);
+    onPressIn?.(event);
   };
 
   const handlePressOut = (e) => {
+    const event = persistSyntheticEvent(e);
     Animated.spring(scaleAnim, {
       toValue: 1,
       friction: 3,
       useNativeDriver: true,
     }).start();
 
-    onPressOut?.(e);
+    onPressOut?.(event);
+  };
+
+  const handlePress = (e) => {
+    const event = persistSyntheticEvent(e);
+    onPress?.(event);
   };
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={handlePress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       disabled={disabled}

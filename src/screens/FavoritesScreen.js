@@ -8,10 +8,12 @@ export default function FavoritesScreen({
   theme,
   collectionType,
   collection,
+  cards,
   manga,
   figures,
   modelCars,
   favorites,
+  cardFavorites,
   figureFavorites,
   modelCarFavorites,
   favoritesListPerfProps,
@@ -31,6 +33,9 @@ export default function FavoritesScreen({
         if (collectionType === 'comics') {
           items = ensureArray(collection);
           favList = ensureArray(favorites);
+        } else if (collectionType === 'cards') {
+          items = ensureArray(cards);
+          favList = ensureArray(cardFavorites);
         } else if (collectionType === 'manga') {
           items = ensureArray(manga);
           favList = ensureArray(favorites);
@@ -65,11 +70,15 @@ export default function FavoritesScreen({
         const title =
           collectionType === 'comics' || collectionType === 'manga'
             ? it.title || `(${t('common.noTitle')})`
+            : collectionType === 'cards'
+              ? it.cardName || it.name || `(${t('common.unnamed')})`
             : it.name || `(${t('common.unnamed')})`;
 
         const detailView =
           collectionType === 'comics'
             ? 'detail'
+            : collectionType === 'cards'
+              ? 'cardDetail'
             : collectionType === 'manga'
               ? 'mangaDetail'
               : collectionType === 'figures'
@@ -82,6 +91,8 @@ export default function FavoritesScreen({
         const favList =
           collectionType === 'comics' || collectionType === 'manga'
             ? ensureArray(favorites)
+            : collectionType === 'cards'
+              ? ensureArray(cardFavorites)
             : collectionType === 'figures'
               ? ensureArray(figureFavorites)
               : ensureArray(modelCarFavorites);
