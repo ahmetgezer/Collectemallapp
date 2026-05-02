@@ -25,7 +25,7 @@
     },
     "android": {
       "package": "com.anonymous.celapp",
-      "versionCode": 10219,
+      "versionCode": 10221,
       "permissions": [
         "CAMERA",
         "android.permission.CAMERA"

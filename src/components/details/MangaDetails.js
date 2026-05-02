@@ -26,6 +26,7 @@ export default function MangaDetails({
   fx,
   displayCcy,
   onOpenReminders,
+  onOpenGallery,
 }) {
   const { t, i18n } = useTranslation();
   const [showSimilar, setShowSimilar] = React.useState(false);
@@ -286,7 +287,15 @@ export default function MangaDetails({
             backgroundColor: theme.card,
           }}
         >
-          <View
+          <Pressable
+            disabled={!it.image || !onOpenGallery}
+            onPress={() => {
+              if (!it.image || !onOpenGallery) return;
+              const galleryImages =
+                Array.isArray(it.images) && it.images.length > 0 ? it.images : [it.image];
+              const coverIndex = Math.max(galleryImages.findIndex((uri) => uri === it.image), 0);
+              onOpenGallery(galleryImages, coverIndex);
+            }}
             style={{
               width: '100%',
               aspectRatio: 2 / 3,
@@ -316,7 +325,7 @@ export default function MangaDetails({
                 </Text>
               </View>
             )}
-          </View>
+          </Pressable>
 
           <Text style={{ color: theme.text, fontSize: 20, fontWeight: '700', lineHeight: 28 }}>
             {title}

@@ -229,7 +229,19 @@ function FigureDetails({
         >
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ width: 110 }}>
-              <Cover uri={it.image} title={it.name} theme={theme} ratio={1} rounded={12} />
+              <Pressable
+                disabled={!it.image || !onOpenGallery}
+                onPress={() => {
+                  if (!it.image || !onOpenGallery) return;
+                  const galleryImages =
+                    Array.isArray(it.images) && it.images.length > 0 ? it.images : [it.image];
+                  const coverIndex = Math.max(galleryImages.findIndex((uri) => uri === it.image), 0);
+                  onOpenGallery(galleryImages, coverIndex);
+                }}
+                style={({ pressed }) => ({ opacity: pressed ? 0.92 : 1 })}
+              >
+                <Cover uri={it.image} title={it.name} theme={theme} ratio={1} rounded={12} />
+              </Pressable>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.detailTitle, { color: theme.text }]} numberOfLines={2}>
@@ -694,7 +706,15 @@ function FigureDetails({
         }}
       >
         {/* Kapak */}
-        <View
+        <Pressable
+          disabled={!it.image || !onOpenGallery}
+          onPress={() => {
+            if (!it.image || !onOpenGallery) return;
+            const galleryImages =
+              Array.isArray(it.images) && it.images.length > 0 ? it.images : [it.image];
+            const coverIndex = Math.max(galleryImages.findIndex((uri) => uri === it.image), 0);
+            onOpenGallery(galleryImages, coverIndex);
+          }}
           style={{
             width: '100%',
             aspectRatio: 1,
@@ -731,7 +751,7 @@ function FigureDetails({
               </Text>
             </View>
           )}
-        </View>
+        </Pressable>
 
         {/* Galeri - Ek Görseller */}
         {Array.isArray(it.images) && it.images.length > 1 && (

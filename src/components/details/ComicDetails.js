@@ -411,7 +411,15 @@ export default function ComicDetails({
           backgroundColor: theme.card,
         }}
       >
-        <View
+        <Pressable
+          disabled={!it.image || !onOpenGallery}
+          onPress={() => {
+            if (!it.image || !onOpenGallery) return;
+            const galleryImages =
+              Array.isArray(it.images) && it.images.length > 0 ? it.images : [it.image];
+            const coverIndex = Math.max(galleryImages.findIndex((uri) => uri === it.image), 0);
+            onOpenGallery(galleryImages, coverIndex);
+          }}
           style={{
             width: '100%',
             aspectRatio: 2 / 3,
@@ -441,7 +449,7 @@ export default function ComicDetails({
               </Text>
             </View>
           )}
-        </View>
+        </Pressable>
 
         {Array.isArray(it.images) && it.images.length > 1 && (
           <View style={{ marginTop: 12 }}>

@@ -42,6 +42,7 @@ import ComicForm from './src/components/ComicForm';
 import MangaForm from './src/components/MangaForm';
 import CardForm from './src/components/CardForm';
 import ComicGlossary from './src/components/ComicGlossary';
+import CardGlossary from './src/components/CardGlossary';
 import MangaGlossary from './src/components/MangaGlossary';
 import ComicNews from './src/components/ComicNews';
 import CurrencyQuickToggle from './src/components/CurrencyQuickToggle';
@@ -109,6 +110,7 @@ import {
   getAIFigureSuggestions,
   getAIModelCarSuggestions,
 } from './src/utils/aiRecommendations';
+import { sanitizeFigureSuggestions } from './src/utils/figureSuggestionSanitizer';
 import { buildComicFallbackSuggestions } from './src/utils/recommendationFallback';
 import {
   computeProceeds,
@@ -6463,6 +6465,11 @@ export default function Root() {
                 });
               }}
               onToggleFav={() => toggleFav(it.id)}
+              onOpenGallery={(images, index) => {
+                setGalleryViewerImages(images);
+                setGalleryViewerIndex(index);
+                setGalleryViewerOpen(true);
+              }}
             />
           );
         })()}
@@ -6810,6 +6817,11 @@ export default function Root() {
               fx={fx}
               displayCcy={displayCcy}
               onOpenReminders={() => navSetView('reminders')}
+              onOpenGallery={(images, index) => {
+                setGalleryViewerImages(images);
+                setGalleryViewerIndex(index);
+                setGalleryViewerOpen(true);
+              }}
             />
           );
         })()}
@@ -7360,7 +7372,8 @@ export default function Root() {
                 let suggestions = [];
                 try {
                   __DEV__ && console.log('?? Figür öneri sistemi çalışıyor...');
-                  suggestions = await getAIFigureSuggestions(form);
+                  const rawSuggestions = await getAIFigureSuggestions(form);
+                  suggestions = sanitizeFigureSuggestions(rawSuggestions, form, figures);
                 } catch (e) {
                   console.error('? Figür öneri hatası:', e);
                 }
@@ -7420,7 +7433,8 @@ export default function Root() {
                 await storage.set('figures', updated);
                 setFiguresInStore(updated);
                 try {
-                  const suggestions = await getAIFigureSuggestions(form);
+                  const rawSuggestions = await getAIFigureSuggestions(form);
+                  const suggestions = sanitizeFigureSuggestions(rawSuggestions, form, figures);
                   if (suggestions && suggestions.length > 0) {
                     // güncellenen kayıtta da sakla
                     const updatedWithSuggestions = updated.map((x) =>
@@ -7465,6 +7479,17 @@ export default function Root() {
           onBack={() => {
             setCollectionType('comics');
             setView('library');
+            closeMenu();
+          }}
+        />
+      )}
+
+      {view === 'cardGlossary' && (
+        <CardGlossary
+          theme={theme}
+          onBack={() => {
+            setCollectionType('cards');
+            setView('cards_home');
             closeMenu();
           }}
         />
@@ -8058,12 +8083,12 @@ export default function Root() {
           <SafeAreaView style={{ flex: 1 }}>
             {/* Header */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 16 }}>
-              <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>
+              <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700', letterSpacing: 0.2 }}>
                 {galleryViewerIndex + 1} / {galleryViewerImages.length}
               </Text>
               <Pressable onPress={() => setGalleryViewerOpen(false)}>
-                <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>
-                  ? {t('common.close')}
+                <Text style={{ color: '#fff', fontSize: 18, fontWeight: '800', letterSpacing: 0.2 }}>
+                  {t('common.close')}
                 </Text>
               </Pressable>
             </View>
@@ -8086,8 +8111,8 @@ export default function Root() {
                 disabled={galleryViewerIndex === 0}
                 style={{ opacity: galleryViewerIndex === 0 ? 0.3 : 1 }}
               >
-                <Text style={{ color: '#fff', fontSize: 24, fontWeight: '700' }}>
-                  ‹ {t('common.previous')}
+                <Text style={{ color: '#fff', fontSize: 18, fontWeight: '800', letterSpacing: 0.2 }}>
+                  {'<'} {t('common.previous')}
                 </Text>
               </Pressable>
               <Pressable
@@ -8099,7 +8124,9 @@ export default function Root() {
                 disabled={galleryViewerIndex === galleryViewerImages.length - 1}
                 style={{ opacity: galleryViewerIndex === galleryViewerImages.length - 1 ? 0.3 : 1 }}
               >
-                <Text style={{ color: '#fff', fontSize: 24, fontWeight: '700' }}>Sonraki ›</Text>
+                <Text style={{ color: '#fff', fontSize: 18, fontWeight: '800', letterSpacing: 0.2 }}>
+                  {t('common.next')} {'>'}
+                </Text>
               </Pressable>
             </View>
           </SafeAreaView>
@@ -8131,11 +8158,14 @@ export default function Root() {
                         onPress: goLibrary,
                       },
                       {
-                        key: 'search',
-                        label: t('bottomBar.search'),
-                        icon: 'search',
-                        active: searchOpen === true,
-                        onPress: () => setSearchOpen((v) => !v),
+                        key: 'switch_collection',
+                        label: t('bottomBar.switchCollection'),
+                        icon: 'repeat',
+                        active: false,
+                        onPress: () => {
+                          setSearchOpen(false);
+                          setView('chooseType');
+                        },
                       },
                       {
                         key: 'add',
@@ -8169,11 +8199,14 @@ export default function Root() {
                           onPress: goMangaHome,
                         },
                         {
-                          key: 'search',
-                          label: t('bottomBar.search'),
-                          icon: 'search',
-                          active: searchOpen === true,
-                          onPress: () => setSearchOpen((v) => !v),
+                          key: 'switch_collection',
+                          label: t('bottomBar.switchCollection'),
+                          icon: 'repeat',
+                          active: false,
+                          onPress: () => {
+                            setSearchOpen(false);
+                            setView('chooseType');
+                          },
                         },
                         {
                           key: 'add',
@@ -8209,11 +8242,14 @@ export default function Root() {
                             onPress: goCardsHome,
                           },
                           {
-                            key: 'search',
-                            label: t('bottomBar.search'),
-                            icon: 'search',
-                            active: searchOpen === true,
-                            onPress: () => setSearchOpen((v) => !v),
+                            key: 'switch_collection',
+                            label: t('bottomBar.switchCollection'),
+                            icon: 'repeat',
+                            active: false,
+                            onPress: () => {
+                              setSearchOpen(false);
+                              setView('chooseType');
+                            },
                           },
                           {
                             key: 'add',
@@ -8247,11 +8283,14 @@ export default function Root() {
                             onPress: goFiguresHome,
                           },
                           {
-                            key: 'search',
-                            label: t('bottomBar.search'),
-                            icon: 'search',
-                            active: searchOpen === true,
-                            onPress: () => setSearchOpen((v) => !v),
+                            key: 'switch_collection',
+                            label: t('bottomBar.switchCollection'),
+                            icon: 'repeat',
+                            active: false,
+                            onPress: () => {
+                              setSearchOpen(false);
+                              setView('chooseType');
+                            },
                           },
                           {
                             key: 'add',
@@ -8288,11 +8327,14 @@ export default function Root() {
                             },
                           },
                           {
-                            key: 'search',
-                            label: t('bottomBar.search'),
-                            icon: 'search',
-                            active: searchOpen === true,
-                            onPress: () => setSearchOpen((v) => !v),
+                            key: 'switch_collection',
+                            label: t('bottomBar.switchCollection'),
+                            icon: 'repeat',
+                            active: false,
+                            onPress: () => {
+                              setSearchOpen(false);
+                              setView('chooseType');
+                            },
                           },
                           {
                             key: 'add',
@@ -8389,6 +8431,7 @@ export default function Root() {
         <RecommendationModal
           visible={showRecommendations}
           suggestions={recommendationData}
+          recommendationType="comics"
           title={t('recommendation.comics.title')}
           sponsored={sponsoredRecommendation}
           onClose={() => {
@@ -8406,6 +8449,7 @@ export default function Root() {
         <RecommendationModal
           visible={showRecommendations}
           suggestions={recommendationData}
+          recommendationType="manga"
           title={t('recommendation.manga.title')}
           sponsored={sponsoredRecommendation}
           onClose={() => {
@@ -8423,6 +8467,7 @@ export default function Root() {
         <RecommendationModal
           visible={showRecommendations}
           suggestions={recommendationData}
+          recommendationType="figures"
           title={t('recommendation.figures.title')}
           sponsored={sponsoredRecommendation}
           onClose={() => {
@@ -8440,6 +8485,7 @@ export default function Root() {
         <RecommendationModal
           visible={showRecommendations}
           suggestions={recommendationData}
+          recommendationType="modelcars"
           title={t('recommendation.modelcars.title')}
           sponsored={sponsoredRecommendation}
           onClose={() => {

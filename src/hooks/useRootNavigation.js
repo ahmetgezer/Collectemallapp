@@ -10,6 +10,7 @@ const DEFAULT_MODAL_VIEWS = [
   'reminders',
   'inventory',
   'comicGlossary',
+  'cardGlossary',
   'mangaGlossary',
   'figureGlossary',
   'modelcarGlossary',

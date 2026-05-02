@@ -41,6 +41,7 @@ export default function CardDetails({
   onDelete,
   onToggleFav,
   onReminder,
+  onOpenGallery,
   fx,
   displayCcy,
 }) {
@@ -130,7 +131,15 @@ export default function CardDetails({
           backgroundColor: theme.card,
         }}
       >
-        <View
+        <Pressable
+          disabled={!it.image || !onOpenGallery}
+          onPress={() => {
+            if (!it.image || !onOpenGallery) return;
+            const galleryImages =
+              Array.isArray(it.images) && it.images.length > 0 ? it.images : [it.image];
+            const coverIndex = Math.max(galleryImages.findIndex((uri) => uri === it.image), 0);
+            onOpenGallery(galleryImages, coverIndex);
+          }}
           style={{
             width: '100%',
             aspectRatio: 2 / 3,
@@ -149,7 +158,7 @@ export default function CardDetails({
               </Text>
             </View>
           )}
-        </View>
+        </Pressable>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ color: theme.text, fontWeight: '800', fontSize: 20, flex: 1, paddingRight: 8 }}>

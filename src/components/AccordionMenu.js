@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -185,31 +185,31 @@ export default function AccordionMenu(props) {
           theme={theme}
         >
           <Row
-            icon="🧸"
+            icon={'\u{1F9F8}'}
             label={t('menu.type.figures')}
             onPress={() => onChangeType?.('figures')}
             theme={theme}
           />
           <Row
-            icon="📚"
+            icon={'\u{1F4DA}'}
             label={t('menu.type.comics')}
             onPress={() => onChangeType?.('comics')}
             theme={theme}
           />
           <Row
-            icon="🃏"
+            icon={'\u{1F0CF}'}
             label={t('menu.type.cards')}
             onPress={() => onChangeType?.('cards')}
             theme={theme}
           />
           <Row
-            icon="📖"
+            icon={'\u{1F4D6}'}
             label={t('menu.type.manga')}
             onPress={() => onChangeType?.('manga')}
             theme={theme}
           />
           <Row
-            icon="🚗"
+            icon={'\u{1F697}'}
             label={t('menu.type.modelcars')}
             onPress={() => onChangeType?.('modelcars')}
             theme={theme}
@@ -223,52 +223,8 @@ export default function AccordionMenu(props) {
           onToggle={() => setOpen((s) => ({ ...s, tools: !s.tools }))}
           theme={theme}
         >
-          <Row icon="🔎" label={t('menu.tools.filters')} onPress={onOpenFilters} theme={theme} />
-          <Row icon="🧩" label={t('menu.tools.dedupe')} onPress={onDedupe} theme={theme} />
           <Row
-            icon="🧰"
-            label={t('menu.tools.inventory')}
-            onPress={onOpenInventory}
-            theme={theme}
-          />
-          <Row
-            icon="📘"
-            label={t('menu.tools.comicGlossary')}
-            onPress={() => {
-              onClose?.();
-              setView?.('comicGlossary');
-            }}
-            theme={theme}
-          />
-          <Row
-            icon="📗"
-            label={t('menu.tools.mangaGlossary')}
-            onPress={() => {
-              onClose?.();
-              setView?.('mangaGlossary');
-            }}
-            theme={theme}
-          />
-          <Row
-            icon="🧍"
-            label={t('menu.tools.figureGlossary')}
-            onPress={() => {
-              onClose?.();
-              setView?.('figureGlossary');
-            }}
-            theme={theme}
-          />
-          <Row
-            icon="🚘"
-            label={t('menu.tools.modelcarGlossary')}
-            onPress={() => {
-              onClose?.();
-              setView?.('modelcarGlossary');
-            }}
-            theme={theme}
-          />
-          <Row
-            icon="💖"
+            icon={'\u{1F496}'}
             label={t('menu.tools.wishlist')}
             onPress={() => {
               onClose?.();
@@ -277,9 +233,72 @@ export default function AccordionMenu(props) {
             theme={theme}
           />
           <Row
-            icon="⏰"
+            icon={'\u{23F0}'}
             label={t('menu.tools.reminders')}
             onPress={onOpenReminders}
+            theme={theme}
+          />
+          <Row
+            icon={'\u{1F9F0}'}
+            label={t('menu.tools.inventory')}
+            onPress={onOpenInventory}
+            theme={theme}
+          />
+          <Row
+            icon={'\u{1F9E9}'}
+            label={t('menu.tools.dedupe')}
+            onPress={onDedupe}
+            theme={theme}
+          />
+          <Row
+            icon={'\u{1F50E}'}
+            label={t('menu.tools.filters')}
+            onPress={onOpenFilters}
+            theme={theme}
+          />
+          <Row
+            icon={'\u{1F9F8}'}
+            label={t('menu.tools.figureGlossary')}
+            onPress={() => {
+              onClose?.();
+              setView?.('figureGlossary');
+            }}
+            theme={theme}
+          />
+          <Row
+            icon={'\u{1F4D8}'}
+            label={t('menu.tools.comicGlossary')}
+            onPress={() => {
+              onClose?.();
+              setView?.('comicGlossary');
+            }}
+            theme={theme}
+          />
+          <Row
+            icon={'\u{1F698}'}
+            label={t('menu.tools.modelcarGlossary')}
+            onPress={() => {
+              onClose?.();
+              setView?.('modelcarGlossary');
+            }}
+            theme={theme}
+          />
+          <Row
+            icon={'\u{1F4D7}'}
+            label={t('menu.tools.mangaGlossary')}
+            onPress={() => {
+              onClose?.();
+              setView?.('mangaGlossary');
+            }}
+            theme={theme}
+          />
+          <Row
+            icon={'\u{1F0CF}'}
+            label={t('menu.tools.cardGlossary')}
+            onPress={() => {
+              onClose?.();
+              setView?.('cardGlossary');
+            }}
             theme={theme}
           />
         </Section>
@@ -298,7 +317,7 @@ export default function AccordionMenu(props) {
             </Text>
           </View>
           <Row
-            icon="☁️"
+            icon={'\u{2601}\uFE0F'}
             label={
               cloudConnected
                 ? `${t('menu.cloud.connected')}${cloudUserEmail ? ` (${cloudUserEmail})` : ''}`
@@ -311,14 +330,14 @@ export default function AccordionMenu(props) {
             theme={theme}
           />
           <SwitchRow
-            icon="🔁"
+            icon={'\u{1F501}'}
             label={t('menu.cloud.autoSync')}
             value={!!autoCloudSyncEnabled}
             onValueChange={onToggleAutoCloudSync}
             theme={theme}
           />
           <Row
-            icon="⬆️"
+            icon={'\u{2B06}\uFE0F'}
             label={t('menu.cloud.syncNow')}
             right={
               cloudBusy ? <Text style={{ color: theme.sub, fontWeight: '800' }}>⏳</Text> : null
@@ -328,7 +347,7 @@ export default function AccordionMenu(props) {
             theme={theme}
           />
           <Row
-            icon="⬇️"
+            icon={'\u{2B07}\uFE0F'}
             label={t('menu.cloud.restore')}
             right={
               cloudBusy ? <Text style={{ color: theme.sub, fontWeight: '800' }}>⏳</Text> : null
@@ -345,7 +364,7 @@ export default function AccordionMenu(props) {
             </Text>
           </View>
           <Row
-            icon="🔌"
+            icon={'\u{1F50C}'}
             label={driveConnected ? t('menu.drive.connected') : t('menu.drive.connect')}
             right={
               driveBusy ? <Text style={{ color: theme.sub, fontWeight: '800' }}>⏳</Text> : null
@@ -354,7 +373,7 @@ export default function AccordionMenu(props) {
             theme={theme}
           />
           <Row
-            icon="💾"
+            icon={'\u{1F4BE}'}
             label={t('menu.drive.backup')}
             right={
               driveBusy ? <Text style={{ color: theme.sub, fontWeight: '800' }}>⏳</Text> : null
@@ -364,7 +383,7 @@ export default function AccordionMenu(props) {
             theme={theme}
           />
           <Row
-            icon="📥"
+            icon={'\u{1F4E5}'}
             label={t('menu.drive.restore')}
             right={
               driveBusy ? <Text style={{ color: theme.sub, fontWeight: '800' }}>⏳</Text> : null
@@ -383,19 +402,19 @@ export default function AccordionMenu(props) {
           theme={theme}
         >
           <Row
-            icon="🌞"
+            icon={'\u{1F31E}'}
             label={t('settings.theme.light')}
             onPress={() => onSetThemeLight?.()}
             theme={theme}
           />
           <Row
-            icon="🌙"
+            icon={'\u{1F319}'}
             label={t('settings.theme.dark')}
             onPress={() => onSetThemeDark?.()}
             theme={theme}
           />
           <Row
-            icon="🧠"
+            icon={'\u{1F9E0}'}
             label={t('settings.theme.geek')}
             onPress={() => onSetThemeGeek?.()}
             theme={theme}
@@ -413,3 +432,4 @@ export default function AccordionMenu(props) {
     </View>
   );
 }
+

@@ -14,16 +14,31 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-export default function RecommendationModal({ visible, suggestions, onClose, title, sponsored }) {
+export default function RecommendationModal({
+  visible,
+  suggestions,
+  onClose,
+  title,
+  sponsored,
+  recommendationType,
+}) {
   const { t } = useTranslation();
   const [enrichedSuggestions, setEnrichedSuggestions] = React.useState(suggestions || []);
   const hasSuggestions = Array.isArray(suggestions) && suggestions.length > 0;
+  const resolvedType =
+    recommendationType || suggestions?.[0]?.type || (String(title || '').toLowerCase().includes('fig') ? 'figures' : 'comics');
 
   React.useEffect(() => {
     let active = true;
     const baseList = Array.isArray(suggestions) ? suggestions : [];
     if (!baseList.length) {
       setEnrichedSuggestions([]);
+      return () => {};
+    }
+    // For figures/statues, external book cover lookup causes wrong image/title matches.
+    // Keep only provided/local images.
+    if (resolvedType === 'figures') {
+      setEnrichedSuggestions(baseList);
       return () => {};
     }
     const fetchGoogleCover = async (titleText) => {
@@ -74,11 +89,11 @@ export default function RecommendationModal({ visible, suggestions, onClose, tit
     return () => {
       active = false;
     };
-  }, [suggestions]);
+  }, [resolvedType, suggestions]);
 
   if (!hasSuggestions) return null;
 
-  const isFigure = suggestions[0]?.type === 'figure';
+  const isFigure = resolvedType === 'figures' || suggestions[0]?.type === 'figure';
   const headerTitle =
     title ||
     (isFigure ? t('recommendationModal.title.figure') : t('recommendationModal.title.reading'));
@@ -96,7 +111,12 @@ export default function RecommendationModal({ visible, suggestions, onClose, tit
 
   const getSuggestionCover = (item) => {
     const image = item?.image || item?.cover || item?.thumbnail || item?.thumb || '';
-    return image ? { uri: image } : null;
+    if (!image) return null;
+    if (typeof image !== 'string') return image;
+    if (!/^https?:\/\//i.test(image) && !/^file:\/\//i.test(image) && !/^content:\/\//i.test(image)) {
+      return null;
+    }
+    return { uri: image };
   };
 
   return (

@@ -1,60 +1,52 @@
-import Feather from '@expo/vector-icons/Feather';
+import { useTranslation } from 'react-i18next';
 import { Image, Modal, Pressable, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function ImageViewer({ images, index, onClose, onPrev, onNext, theme }) {
-  if (index == null) return null;
+  const { t } = useTranslation();
+  if (index == null || !Array.isArray(images) || images.length === 0) return null;
+
+  const actionColor = theme?.primaryText || '#fff';
+  const isFirst = index === 0;
+  const isLast = index >= images.length - 1;
+
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable
-        onPress={onClose}
-        style={{
-          flex: 1,
-          backgroundColor: 'rgba(0,0,0,0.9)',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <View style={{ width: '90%', height: '80%' }}>
-          <Image
-            source={{ uri: images[index] }}
-            style={{ width: '100%', height: '100%' }}
-            resizeMode="contain"
-          />
-        </View>
-        {index > 0 && (
-          <Pressable
-            onPress={onPrev}
-            style={{ position: 'absolute', left: 20, top: '50%', marginTop: -24, padding: 10 }}
-          >
-            <Feather name="chevron-left" size={40} color="#fff" />
-          </Pressable>
-        )}
-        {index < images.length - 1 && (
-          <Pressable
-            onPress={onNext}
-            style={{ position: 'absolute', right: 20, top: '50%', marginTop: -24, padding: 10 }}
-          >
-            <Feather name="chevron-right" size={40} color="#fff" />
-          </Pressable>
-        )}
-        <View
-          style={{
-            position: 'absolute',
-            top: 40,
-            width: '100%',
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            paddingHorizontal: 20,
-          }}
-        >
-          <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>
-            {index + 1} / {images.length}
-          </Text>
-          <Pressable onPress={onClose}>
-            <Text style={{ fontSize: 28, fontWeight: '700', color: '#fff' }}>✕</Text>
-          </Pressable>
-        </View>
-      </Pressable>
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        <SafeAreaView style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 16 }}>
+            <Text style={{ color: actionColor, fontSize: 17, fontWeight: '700', letterSpacing: 0.2 }}>
+              {index + 1} / {images.length}
+            </Text>
+            <Pressable onPress={onClose}>
+              <Text style={{ color: actionColor, fontSize: 18, fontWeight: '800', letterSpacing: 0.2 }}>
+                {t('common.close')}
+              </Text>
+            </Pressable>
+          </View>
+
+          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+            <Image
+              source={{ uri: images[index] }}
+              style={{ width: '100%', height: '100%' }}
+              resizeMode="contain"
+            />
+          </View>
+
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 16 }}>
+            <Pressable onPress={onPrev} disabled={isFirst} style={{ opacity: isFirst ? 0.3 : 1 }}>
+              <Text style={{ color: actionColor, fontSize: 18, fontWeight: '800', letterSpacing: 0.2 }}>
+                {'<'} {t('common.previous')}
+              </Text>
+            </Pressable>
+            <Pressable onPress={onNext} disabled={isLast} style={{ opacity: isLast ? 0.3 : 1 }}>
+              <Text style={{ color: actionColor, fontSize: 18, fontWeight: '800', letterSpacing: 0.2 }}>
+                {t('common.next')} {'>'}
+              </Text>
+            </Pressable>
+          </View>
+        </SafeAreaView>
+      </View>
     </Modal>
   );
 }
