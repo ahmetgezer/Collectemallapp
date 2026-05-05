@@ -21,6 +21,7 @@ export const useNewsStore = create((set) => ({
 
   // Manga News toggle (items are handled by MangaNews service cache)
   mangaNewsEnabled: true,
+  cardsNewsEnabled: true,
 
   // Actions
   setNews: (news) => set({ news }),
@@ -44,6 +45,9 @@ export const useNewsStore = create((set) => ({
 
   setMangaNewsEnabled: (enabled) => {
     if (typeof enabled === 'boolean') set({ mangaNewsEnabled: enabled });
+  },
+  setCardsNewsEnabled: (enabled) => {
+    if (typeof enabled === 'boolean') set({ cardsNewsEnabled: enabled });
   },
 
   // Clear all news

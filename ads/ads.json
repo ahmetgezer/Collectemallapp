@@ -120,5 +120,45 @@
       ]
     }
   },
+  "cards": {
+    "news": {
+      "enabled": false,
+      "items": [
+        {
+          "id": "cards-news-1",
+          "title": "Reklamlar",
+          "subtitle": "New set",
+          "link": "https://example.com",
+          "image": "https://collectemallapp.com/ads/news_ads/card_reklam_alani.png"
+        }
+      ]
+    },
+    "list": {
+      "enabled": false,
+      "items": [
+        {
+          "id": "cards-list-1",
+          "title": "Sponsored",
+          "subtitle": "Popular cards and sealed products",
+          "link": "https://example.com",
+          "ctaText": "View",
+          "image": "https://collectemallapp.com/ads/library_ads/card_reklam_alani.png"
+        }
+      ]
+    },
+    "recommendations": {
+      "enabled": false,
+      "items": [
+        {
+          "id": "cards-rec-1",
+          "title": "Sponsored for you",
+          "subtitle": "Top picks for card collectors",
+          "link": "https://example.com",
+          "ctaText": "View",
+          "image": "https://collectemallapp.com/ads/recommendation_ads/card_reklam_alani.png"
+        }
+      ]
+    }
+  },
   "updatedAt": "2026-03-02T14:30:06.674Z"
 }

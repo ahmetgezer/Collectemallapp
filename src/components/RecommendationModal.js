@@ -108,6 +108,9 @@ export default function RecommendationModal({
   const sponsoredCta =
     sponsored?.ctaText ||
     (sponsored?.ctaTextKey ? t(sponsored.ctaTextKey) : t('recommendationModal.sponsoredCta'));
+  const sponsoredLabel =
+    sponsored?.label ||
+    (sponsored?.labelKey ? t(sponsored.labelKey) : t('recommendationModal.sponsoredLabel'));
 
   const getSuggestionCover = (item) => {
     const image = item?.image || item?.cover || item?.thumbnail || item?.thumb || '';
@@ -160,7 +163,7 @@ export default function RecommendationModal({
 
             {!!sponsored && (
               <View style={styles.sponsoredCard}>
-                <Text style={styles.sponsoredLabel}>{t('recommendationModal.sponsoredLabel')}</Text>
+                <Text style={styles.sponsoredLabel}>{sponsoredLabel}</Text>
                 <View style={styles.sponsoredBody}>
                   <View style={styles.sponsoredImageWrap}>
                     {sponsoredSource && (

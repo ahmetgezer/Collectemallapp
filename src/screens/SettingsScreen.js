@@ -28,6 +28,21 @@ export default function SettingsScreen({
   const sentryStatus = sentry?.getStatus?.() || {};
   const [pinModalOpen, setPinModalOpen] = React.useState(false);
   const hasPin = !!settings?.pinHash;
+  const updateBottomNavSetting = React.useCallback(
+    (key, value) => {
+      const nextFlags = { ...(settings || {}), [key]: value };
+      const nextSlots = [];
+      if (nextFlags.bottomTabShowSwitchCollection !== false) nextSlots.push('switch_collection');
+      if (nextFlags.bottomTabShowFavorites !== false) nextSlots.push('favorites');
+      if (nextFlags.bottomTabShowStats !== false) nextSlots.push('stats');
+      while (nextSlots.length < 3) nextSlots.push('none');
+
+      const newSettings = { ...nextFlags, bottomTabSlots: nextSlots.slice(0, 3) };
+      setSettings(newSettings);
+      storage.set('settings', newSettings);
+    },
+    [setSettings, settings, storage]
+  );
 
   return (
     <ScrollView style={{ flex: 1, padding: 16 }} contentContainerStyle={{ paddingBottom: 40 }}>
@@ -132,6 +147,80 @@ export default function SettingsScreen({
             color={language === 'en' ? theme.primary : undefined}
             onPress={() => setLanguage('en')}
           />
+        </View>
+      </View>
+
+      <View
+        style={{
+          backgroundColor: theme.card,
+          borderRadius: 12,
+          padding: 12,
+          borderWidth: 1,
+          borderColor: theme.line,
+          marginBottom: 16,
+        }}
+      >
+        <Text style={{ color: theme.text, fontWeight: '700', marginBottom: 4 }}>
+          {t('settings.bottomNav.title')}
+        </Text>
+        <Text style={{ color: theme.sub, fontSize: 12, marginBottom: 12 }}>
+          {t('settings.bottomNav.subtitle')}
+        </Text>
+
+        <View style={{ gap: 8 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <Text style={{ color: theme.text, fontWeight: '600', flex: 1, marginRight: 10 }}>
+              {t('settings.bottomNav.switchCollection')}
+            </Text>
+            <Switch
+              value={settings?.bottomTabShowSwitchCollection !== false}
+              onValueChange={(val) => updateBottomNavSetting('bottomTabShowSwitchCollection', val)}
+              trackColor={{ false: theme.line, true: theme.primary }}
+              thumbColor={settings?.bottomTabShowSwitchCollection !== false ? theme.bg : theme.subtext}
+            />
+          </View>
+
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <Text style={{ color: theme.text, fontWeight: '600', flex: 1, marginRight: 10 }}>
+              {t('settings.bottomNav.favorites')}
+            </Text>
+            <Switch
+              value={settings?.bottomTabShowFavorites !== false}
+              onValueChange={(val) => updateBottomNavSetting('bottomTabShowFavorites', val)}
+              trackColor={{ false: theme.line, true: theme.primary }}
+              thumbColor={settings?.bottomTabShowFavorites !== false ? theme.bg : theme.subtext}
+            />
+          </View>
+
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <Text style={{ color: theme.text, fontWeight: '600', flex: 1, marginRight: 10 }}>
+              {t('settings.bottomNav.stats')}
+            </Text>
+            <Switch
+              value={settings?.bottomTabShowStats !== false}
+              onValueChange={(val) => updateBottomNavSetting('bottomTabShowStats', val)}
+              trackColor={{ false: theme.line, true: theme.primary }}
+              thumbColor={settings?.bottomTabShowStats !== false ? theme.bg : theme.subtext}
+            />
+          </View>
         </View>
       </View>
 

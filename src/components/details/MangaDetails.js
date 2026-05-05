@@ -232,6 +232,11 @@ export default function MangaDetails({
     (sponsoredRecommendation?.ctaTextKey
       ? t(sponsoredRecommendation.ctaTextKey)
       : t('recommendationModal.sponsoredCta'));
+  const sponsoredLabel =
+    sponsoredRecommendation?.label ||
+    (sponsoredRecommendation?.labelKey
+      ? t(sponsoredRecommendation.labelKey)
+      : t('recommendationModal.sponsoredLabel'));
 
   const getReadStatusLabel = React.useCallback(
     (status) => {
@@ -620,7 +625,7 @@ export default function MangaDetails({
                     }}
                   >
                     <Text style={{ color: theme.primary, fontWeight: '800', fontSize: 12 }}>
-                      {t('recommendationModal.sponsoredLabel')}
+                      {sponsoredLabel}
                     </Text>
                     <View
                       style={{ flexDirection: 'row', gap: 10, marginTop: 8, alignItems: 'center' }}

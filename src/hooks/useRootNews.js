@@ -10,6 +10,7 @@ export function useRootNews({ hydrated, collectionType, view, comicsCount }) {
   const figNewsEnabled = useNewsStore((state) => state.figNewsEnabled);
   const modelCarsNewsEnabled = useNewsStore((state) => state.modelCarsNewsEnabled);
   const mangaNewsEnabled = useNewsStore((state) => state.mangaNewsEnabled);
+  const cardsNewsEnabled = useNewsStore((state) => state.cardsNewsEnabled);
 
   const setNews = useNewsStore((state) => state.setNews);
   const setNewsLoading = useNewsStore((state) => state.setNewsLoading);
@@ -20,6 +21,7 @@ export function useRootNews({ hydrated, collectionType, view, comicsCount }) {
   const setModelCarsNews = useNewsStore((state) => state.setModelCarsNews);
   const setModelCarsNewsEnabled = useNewsStore((state) => state.setModelCarsNewsEnabled);
   const setMangaNewsEnabled = useNewsStore((state) => state.setMangaNewsEnabled);
+  const setCardsNewsEnabled = useNewsStore((state) => state.setCardsNewsEnabled);
 
   const initDoneRef = useRef(false);
   const [initDone, setInitDone] = useState(false);
@@ -35,6 +37,7 @@ export function useRootNews({ hydrated, collectionType, view, comicsCount }) {
         const figuresEnabled = await storage.get('figures.news.enabled', true);
         const modelCarsEnabled = await storage.get('modelcars.news.enabled', true);
         const mangaEnabled = await storage.get('manga.news.enabled', true);
+        const cardsEnabled = await storage.get('cards.news.enabled', true);
         const loadedNewsEnabled = await storage.get('news.enabled', true);
         const loadedAutoTR = await storage.get('news.autoTR', true);
         const loadedTRCache = await storage.get('news.tr.cache', {});
@@ -45,6 +48,7 @@ export function useRootNews({ hydrated, collectionType, view, comicsCount }) {
         setFigNewsEnabled(typeof figuresEnabled === 'boolean' ? figuresEnabled : true);
         setModelCarsNewsEnabled(typeof modelCarsEnabled === 'boolean' ? modelCarsEnabled : true);
         setMangaNewsEnabled(typeof mangaEnabled === 'boolean' ? mangaEnabled : true);
+        setCardsNewsEnabled(typeof cardsEnabled === 'boolean' ? cardsEnabled : true);
         setNewsEnabled(typeof loadedNewsEnabled === 'boolean' ? loadedNewsEnabled : true);
         setNewsAutoTR(Boolean(loadedAutoTR));
         setNewsTRCache(loadedTRCache && typeof loadedTRCache === 'object' ? loadedTRCache : {});
@@ -61,6 +65,7 @@ export function useRootNews({ hydrated, collectionType, view, comicsCount }) {
   }, [
     setFigNewsEnabled,
     setMangaNewsEnabled,
+    setCardsNewsEnabled,
     setModelCarsNews,
     setModelCarsNewsEnabled,
     setNewsAutoTR,
@@ -83,6 +88,9 @@ export function useRootNews({ hydrated, collectionType, view, comicsCount }) {
     if (typeof mangaNewsEnabled === 'boolean') {
       storage.set('manga.news.enabled', mangaNewsEnabled);
     }
+    if (typeof cardsNewsEnabled === 'boolean') {
+      storage.set('cards.news.enabled', cardsNewsEnabled);
+    }
     storage.set('news.autoTR', newsAutoTR);
     storage.set('news.tr.cache', newsTRCache);
   }, [
@@ -92,6 +100,7 @@ export function useRootNews({ hydrated, collectionType, view, comicsCount }) {
     figNewsEnabled,
     modelCarsNewsEnabled,
     mangaNewsEnabled,
+    cardsNewsEnabled,
     newsAutoTR,
     newsTRCache,
   ]);
@@ -160,6 +169,8 @@ export function useRootNews({ hydrated, collectionType, view, comicsCount }) {
     setModelCarsNewsEnabled,
     mangaNewsEnabled,
     setMangaNewsEnabled,
+    cardsNewsEnabled,
+    setCardsNewsEnabled,
   };
 }
 

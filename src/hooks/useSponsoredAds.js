@@ -9,6 +9,7 @@ export function useSponsoredAds({
   viewModeFigures,
   viewModeModelCars,
   viewModeManga,
+  viewModeCards,
   adsSuppressed = false,
 }) {
   const [sponsoredRecommendation, setSponsoredRecommendation] = useState(null);
@@ -47,14 +48,23 @@ export function useSponsoredAds({
     view === 'modelcars_home' && collectionType === 'modelcars' && viewModeModelCars === 'list';
   const showLibraryAdManga =
     view === 'manga_home' && collectionType === 'manga' && viewModeManga === 'list';
+  const showLibraryAdCards =
+    view === 'cards_home' && collectionType === 'cards' && viewModeCards === 'list';
 
   const showLibraryAdAny = useMemo(
     () =>
       showLibraryAdComics ||
       showLibraryAdFigures ||
       showLibraryAdModelCars ||
+      showLibraryAdManga ||
+      showLibraryAdCards,
+    [
+      showLibraryAdComics,
+      showLibraryAdFigures,
+      showLibraryAdModelCars,
       showLibraryAdManga,
-    [showLibraryAdComics, showLibraryAdFigures, showLibraryAdModelCars, showLibraryAdManga]
+      showLibraryAdCards,
+    ]
   );
 
   const [libraryAd, setLibraryAd] = useState(null);
@@ -85,6 +95,7 @@ export function useSponsoredAds({
     showLibraryAdFigures,
     showLibraryAdModelCars,
     showLibraryAdManga,
+    showLibraryAdCards,
   };
 }
 

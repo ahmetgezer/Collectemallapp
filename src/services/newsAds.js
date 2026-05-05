@@ -5,6 +5,7 @@ const DEFAULT_RECOMMENDATION_IMAGE = require('../../ads/recommendation_ads/spons
 const DEFAULT_LIBRARY_IMAGE = require('../../ads/library_ads/sponsored-1200x675.png');
 const DEFAULT_AD = {
   id: 'sponsor-default',
+  labelKey: 'news.sponsored',
   titleKey: 'news.sponsoredTitle',
   subtitleKey: 'news.sponsoredSubtitle',
   linkKey: 'news.sponsoredLink',
@@ -14,6 +15,7 @@ const DEFAULT_AD = {
 
 const DEFAULT_RECOMMENDATION_AD = {
   id: 'recommendation-default',
+  labelKey: 'recommendationModal.sponsoredLabel',
   titleKey: 'recommendationModal.sponsoredTitle',
   subtitleKey: 'recommendationModal.sponsoredSubtitle',
   linkKey: 'recommendationModal.sponsoredLink',
@@ -24,6 +26,7 @@ const DEFAULT_RECOMMENDATION_AD = {
 
 const DEFAULT_LIBRARY_AD = {
   id: 'library-default',
+  labelKey: 'recommendationModal.sponsoredLabel',
   titleKey: 'recommendationModal.sponsoredTitle',
   subtitleKey: 'recommendationModal.sponsoredSubtitle',
   linkKey: 'recommendationModal.sponsoredLink',
@@ -168,6 +171,10 @@ function normalizeItems(items, prefix, { configVersion, slotVersion } = {}) {
   if (!Array.isArray(items) || !items.length) return [];
   return items.map((item, idx) => ({
     id: item.id || `${prefix}-${idx}`,
+    label: item.label || item.badge || item.sponsoredLabel,
+    labelKey: item.labelKey || item.badgeKey || item.sponsoredLabelKey,
+    source: item.source || item.host || item.sourceText,
+    sourceKey: item.sourceKey || item.hostKey,
     title: item.title,
     subtitle: item.subtitle,
     titleKey: item.titleKey,
@@ -273,11 +280,20 @@ export async function getNewsAds(collectionType) {
     const res = await fetchWithTimeout(buildCacheBustedUrl(url), { ms: 7000 });
     if (!res.ok) throw new Error('ads fetch failed');
     const json = await res.json();
+    if (json?.enabled === false) {
+      cachedNewsAdsByKey[cacheKey] = [];
+      cachedNewsAtByKey[cacheKey] = now;
+      return cachedNewsAdsByKey[cacheKey];
+    }
     const items = Array.isArray(json?.items) ? json.items : [];
     const configVersion = json?.version || json?.updatedAt || null;
     cachedNewsAdsByKey[cacheKey] = items.length
       ? items.map((item, idx) => ({
           id: item.id || `sponsor-${idx}`,
+          label: item.label || item.badge || item.sponsoredLabel,
+          labelKey: item.labelKey || item.badgeKey || item.sponsoredLabelKey,
+          source: item.source || item.host || item.sourceText,
+          sourceKey: item.sourceKey || item.hostKey,
           title: item.title,
           subtitle: item.subtitle,
           link: item.link,
@@ -333,11 +349,18 @@ export async function getRecommendationAds(collectionType) {
     const res = await fetchWithTimeout(buildCacheBustedUrl(url), { ms: 7000 });
     if (!res.ok) throw new Error('ads fetch failed');
     const json = await res.json();
+    if (json?.enabled === false) {
+      cachedRecommendationAdsByKey[cacheKey] = [];
+      cachedRecommendationAtByKey[cacheKey] = now;
+      return cachedRecommendationAdsByKey[cacheKey];
+    }
     const items = Array.isArray(json?.items) ? json.items : [];
     const configVersion = json?.version || json?.updatedAt || null;
     cachedRecommendationAdsByKey[cacheKey] = items.length
       ? items.map((item, idx) => ({
           id: item.id || `recommendation-${idx}`,
+          label: item.label || item.badge || item.sponsoredLabel,
+          labelKey: item.labelKey || item.badgeKey || item.sponsoredLabelKey,
           title: item.title,
           subtitle: item.subtitle,
           link: item.link,
@@ -370,18 +393,15 @@ export async function getLibraryAds(collectionType) {
 
   const unifiedConfig = await getUnifiedAdsConfig();
   if (unifiedConfig) {
-    const unifiedItems = getSlotItems(
+    cachedLibraryAdsByKey[cacheKey] = getSlotItems(
       unifiedConfig,
       collectionType,
       'list',
       [DEFAULT_LIBRARY_AD],
       'library'
     );
-    if (unifiedItems.length) {
-      cachedLibraryAdsByKey[cacheKey] = unifiedItems;
-      cachedLibraryAtByKey[cacheKey] = now;
-      return cachedLibraryAdsByKey[cacheKey];
-    }
+    cachedLibraryAtByKey[cacheKey] = now;
+    return cachedLibraryAdsByKey[cacheKey];
   }
 
   const url = getLibraryAdsUrl();
@@ -395,11 +415,18 @@ export async function getLibraryAds(collectionType) {
     const res = await fetchWithTimeout(buildCacheBustedUrl(url), { ms: 7000 });
     if (!res.ok) throw new Error('ads fetch failed');
     const json = await res.json();
+    if (json?.enabled === false) {
+      cachedLibraryAdsByKey[cacheKey] = [];
+      cachedLibraryAtByKey[cacheKey] = now;
+      return cachedLibraryAdsByKey[cacheKey];
+    }
     const items = Array.isArray(json?.items) ? json.items : [];
     const configVersion = json?.version || json?.updatedAt || null;
     cachedLibraryAdsByKey[cacheKey] = items.length
       ? items.map((item, idx) => ({
           id: item.id || `library-${idx}`,
+          label: item.label || item.badge || item.sponsoredLabel,
+          labelKey: item.labelKey || item.badgeKey || item.sponsoredLabelKey,
           title: item.title,
           subtitle: item.subtitle,
           link: item.link,

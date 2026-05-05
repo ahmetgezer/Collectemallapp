@@ -1,15 +1,27 @@
 import Feather from '@expo/vector-icons/Feather';
 import React from 'react';
-import { FlatList, ImageBackground, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import {
+  FlatList,
+  Image,
+  ImageBackground,
+  Linking,
+  Modal,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import AnimatedPressable from '../components/AnimatedPressable';
 import Chip from '../components/AppChip';
+import CardNews from '../components/CardNews';
 import CardItem from '../components/LibraryCardItem';
 import MiniViewToggle from '../components/MiniViewToggle';
 import PortfolioBanner from '../components/PortfolioBanner';
 import Select from '../components/SelectModal';
 import { FilterSection } from '../features/shared/components';
+import { insertLibraryAds } from '../utils/adsPlacement';
 import { ensureArray, norm } from '../utils/collectionHelpers';
 
 const ss = {
@@ -72,6 +84,9 @@ export default function CardsLibraryScreen({
   sortKey = 'date_desc',
   setSortKey,
   clearAllFilters,
+  cardsNewsEnabled = true,
+  libraryAd,
+  showLibraryAd = false,
 }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -185,6 +200,13 @@ export default function CardsLibraryScreen({
   ]);
 
   const hasAny = ensureArray(cards).filter((item) => !isSoftDeleted(item)).length > 0;
+  const data = React.useMemo(() => {
+    if (!showLibraryAd) return filteredCards;
+    if (!cardsNewsEnabled) {
+      return insertLibraryAds(filteredCards, libraryAd, { positions: [5, 15] });
+    }
+    return insertLibraryAds(filteredCards, libraryAd);
+  }, [filteredCards, showLibraryAd, libraryAd, cardsNewsEnabled]);
 
   if (!theme) return <View />;
 
@@ -193,15 +215,21 @@ export default function CardsLibraryScreen({
   const content = (
     <View style={{ flex: 1, position: 'relative' }}>
       <FlatList
-        data={filteredCards}
+        data={data}
         key={viewMode === 'list' ? 'list1' : viewMode === 'grid' ? 'grid2' : 'covers3'}
         numColumns={viewMode === 'grid' ? 2 : viewMode === 'covers' ? 3 : 1}
         columnWrapperStyle={viewMode === 'list' ? undefined : { gap: 12, paddingVertical: 6 }}
-        keyExtractor={(it, idx) => String(it?.id || `card-${idx}`)}
+        keyExtractor={(it, idx) =>
+          it?.__type === 'libraryAd'
+            ? `library-ad-${it.id || 'default'}`
+            : String(it?.id || `card-${idx}`)
+        }
         contentContainerStyle={{ paddingBottom: 90, paddingHorizontal: 16 }}
         {...listPerfProps}
         ListHeaderComponent={() => (
           <View>
+            {cardsNewsEnabled && !searchOpen && <CardNews theme={theme} />}
+            {!cardsNewsEnabled || searchOpen ? <View style={{ height: 10 }} /> : null}
             <View style={{ height: 20 }} />
 
             {showSummary && (
@@ -408,6 +436,76 @@ export default function CardsLibraryScreen({
           </View>
         )}
         renderItem={({ item }) => {
+          if (item?.__type === 'libraryAd') {
+            const ad = item?.ad || {};
+            const adTitle =
+              ad?.title || (ad?.titleKey ? t(ad.titleKey) : t('recommendationModal.sponsoredTitle'));
+            const adSubtitle =
+              ad?.subtitle ||
+              (ad?.subtitleKey ? t(ad.subtitleKey) : t('recommendationModal.sponsoredSubtitle'));
+            const adLink = ad?.link || (ad?.linkKey ? t(ad.linkKey) : '');
+            const adCta =
+              ad?.ctaText || (ad?.ctaTextKey ? t(ad.ctaTextKey) : t('recommendationModal.sponsoredCta'));
+            const adLabel =
+              ad?.label || (ad?.labelKey ? t(ad.labelKey) : t('recommendationModal.sponsoredLabel'));
+            const adImage = ad?.image || null;
+            const adSource = typeof adImage === 'string' ? { uri: adImage } : adImage;
+
+            return (
+              <View style={{ width: '100%' }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    padding: 12,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    marginBottom: 8,
+                    backgroundColor: theme.card,
+                    borderColor: theme.line,
+                  }}
+                >
+                  <View style={{ width: 72 }}>
+                    {adSource ? (
+                      <Image
+                        source={adSource}
+                        style={{
+                          width: 56,
+                          height: 56,
+                          borderRadius: 10,
+                          backgroundColor: theme.line,
+                        }}
+                        resizeMode="cover"
+                      />
+                    ) : null}
+                  </View>
+                  <View style={{ flex: 1, marginLeft: 12 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: theme.primary }}>
+                      {adLabel}
+                    </Text>
+                    {!!adTitle && (
+                      <Text style={{ fontSize: 16, fontWeight: '700', color: theme.text }} numberOfLines={1}>
+                        {adTitle}
+                      </Text>
+                    )}
+                    {!!adSubtitle && (
+                      <Text style={{ color: theme.sub, marginTop: 4, fontSize: 12 }} numberOfLines={2}>
+                        {adSubtitle}
+                      </Text>
+                    )}
+                  </View>
+                  {!!adLink && (
+                    <Pressable onPress={() => Linking.openURL(adLink)} style={{ padding: 10 }}>
+                      <Text style={{ color: theme.primary, fontWeight: '700', fontSize: 12 }}>
+                        {adCta}
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+            );
+          }
+
           const id = item?.id;
           const cardName = item?.cardName || item?.name || t('common.unnamed');
           const mapped = {

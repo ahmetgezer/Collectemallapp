@@ -326,6 +326,8 @@ export default function ProfileScreen({
   setModelCarsNewsEnabled,
   mangaNewsEnabled,
   setMangaNewsEnabled,
+  cardsNewsEnabled,
+  setCardsNewsEnabled,
   showSummary,
   setShowSummary,
   settings,
@@ -354,8 +356,9 @@ export default function ProfileScreen({
   onOpenBadges,
 }) {
   const { t } = useTranslation();
-  const [prefsOpen, setPrefsOpen] = React.useState(null); // 'lang' | 'theme' | 'ccy' | null
+  const [prefsOpen, setPrefsOpen] = React.useState(null); // 'lang' | 'theme' | 'ccy' | 'bottomnav' | null
   const [settingsOpen, setSettingsOpen] = React.useState(null); // 'news' | 'reco' | null
+  const [activeBottomNavSlot, setActiveBottomNavSlot] = React.useState(0);
 
   const displayName =
     profile?.firstName && profile?.lastName
@@ -396,13 +399,102 @@ export default function ProfileScreen({
     if (settings?.showMangaRecommendations) n += 1;
     if (settings?.showFigureRecommendations) n += 1;
     if (settings?.showModelCarRecommendations) n += 1;
+    if (settings?.showCardRecommendations) n += 1;
     return n;
   }, [
+    settings?.showCardRecommendations,
     settings?.showFigureRecommendations,
     settings?.showModelCarRecommendations,
     settings?.showMangaRecommendations,
     settings?.showRecommendations,
   ]);
+
+  const normalizeBottomTabSlots = React.useCallback((slots, fallbackSettings) => {
+    const valid = new Set([
+      'none',
+      'switch_collection',
+      'favorites',
+      'stats',
+      'reminders',
+      'wishlist',
+      'inventory',
+    ]);
+
+    const legacy = [];
+    if (fallbackSettings?.bottomTabShowSwitchCollection !== false) legacy.push('switch_collection');
+    if (fallbackSettings?.bottomTabShowFavorites !== false) legacy.push('favorites');
+    if (fallbackSettings?.bottomTabShowStats !== false) legacy.push('stats');
+    while (legacy.length < 3) legacy.push('none');
+
+    const source = Array.isArray(slots) ? slots : legacy;
+    const out = [];
+    const used = new Set();
+    for (let i = 0; i < 3; i += 1) {
+      const raw = String(source?.[i] || 'none');
+      if (!valid.has(raw) || raw === 'none' || used.has(raw)) {
+        out.push('none');
+        continue;
+      }
+      out.push(raw);
+      used.add(raw);
+    }
+    return out;
+  }, []);
+
+  const bottomTabSlots = React.useMemo(
+    () => normalizeBottomTabSlots(settings?.bottomTabSlots, settings),
+    [normalizeBottomTabSlots, settings]
+  );
+
+  const bottomNavEnabledCount = React.useMemo(
+    () => bottomTabSlots.filter((slot) => slot !== 'none').length,
+    [bottomTabSlots]
+  );
+
+  const bottomNavOptions = React.useMemo(
+    () => [
+      { key: 'none', label: t('settings.bottomNav.option.none', 'Kapalı') },
+      { key: 'switch_collection', label: t('settings.bottomNav.switchCollection') },
+      { key: 'favorites', label: t('settings.bottomNav.favorites') },
+      { key: 'stats', label: t('settings.bottomNav.stats') },
+      { key: 'reminders', label: t('menu.tools.reminders') },
+      { key: 'wishlist', label: t('menu.tools.wishlist') },
+      { key: 'inventory', label: t('menu.tools.inventory') },
+    ],
+    [t]
+  );
+
+  const bottomNavOptionLabel = React.useMemo(
+    () =>
+      bottomNavOptions.reduce((acc, item) => {
+        acc[item.key] = item.label;
+        return acc;
+      }, {}),
+    [bottomNavOptions]
+  );
+
+  const updateBottomNavSlot = React.useCallback(
+    (slotIndex, nextKey) => {
+      if (!setSettings) return;
+      setSettings((prev) => {
+        const current = normalizeBottomTabSlots(prev?.bottomTabSlots, prev);
+        const next = [...current];
+        if (nextKey !== 'none') {
+          const duplicateIndex = next.findIndex((k, idx) => idx !== slotIndex && k === nextKey);
+          if (duplicateIndex >= 0) next[duplicateIndex] = 'none';
+        }
+        next[slotIndex] = nextKey;
+        return {
+          ...(prev || {}),
+          bottomTabSlots: next,
+          bottomTabShowSwitchCollection: next.includes('switch_collection'),
+          bottomTabShowFavorites: next.includes('favorites'),
+          bottomTabShowStats: next.includes('stats'),
+        };
+      });
+    },
+    [normalizeBottomTabSlots, setSettings]
+  );
 
   React.useEffect(() => {
     if (!onClose) return undefined;
@@ -754,6 +846,93 @@ export default function ProfileScreen({
               ))}
             </View>
           ) : null}
+
+          <ExpandRow
+            icon="layout"
+            label={t('settings.bottomNav.title')}
+            subtitle={`${bottomNavEnabledCount}/3`}
+            open={prefsOpen === 'bottomnav'}
+            onPress={() => setPrefsOpen((p) => (p === 'bottomnav' ? null : 'bottomnav'))}
+            theme={theme}
+          />
+          {prefsOpen === 'bottomnav' ? (
+            <View
+              style={{
+                borderTopWidth: 1,
+                borderTopColor: theme.line,
+                backgroundColor: theme.card,
+                paddingHorizontal: 14,
+                paddingBottom: 12,
+                paddingTop: 10,
+                gap: 12,
+              }}
+            >
+              <Text style={{ color: theme.sub, fontSize: 12 }}>
+                {t('settings.bottomNav.subtitle')}
+              </Text>
+
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {[0, 1, 2].map((slotIndex) => {
+                  const selected = activeBottomNavSlot === slotIndex;
+                  return (
+                    <Pressable
+                      key={`slot-tab-${slotIndex + 1}`}
+                      onPress={() => setActiveBottomNavSlot(slotIndex)}
+                      style={({ pressed }) => ({
+                        flex: 1,
+                        borderWidth: 1,
+                        borderColor: selected ? theme.primary : theme.line,
+                        backgroundColor: selected ? `${theme.primary}14` : theme.bg,
+                        borderRadius: 12,
+                        paddingHorizontal: 10,
+                        paddingVertical: 8,
+                        opacity: pressed ? 0.85 : 1,
+                      })}
+                    >
+                      <Text style={{ color: selected ? theme.primary : theme.text, fontWeight: '800' }}>
+                        {t('settings.bottomNav.slotLabel', {
+                          index: slotIndex + 1,
+                          defaultValue: `Slot ${slotIndex + 1}`,
+                        })}
+                      </Text>
+                      <Text
+                        style={{
+                          color: selected ? theme.primary : theme.sub,
+                          marginTop: 2,
+                          fontSize: 11,
+                          fontWeight: '700',
+                        }}
+                        numberOfLines={1}
+                      >
+                        {bottomNavOptionLabel[bottomTabSlots[slotIndex]] || '-'}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <Text style={{ color: theme.text, fontWeight: '800' }}>
+                {t('settings.bottomNav.chooseAction', {
+                  slot: activeBottomNavSlot + 1,
+                  defaultValue: `Slot ${activeBottomNavSlot + 1} için araç seç`,
+                })}
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {bottomNavOptions.map((opt) => (
+                  <OptionPill
+                    key={`slot-active-${opt.key}`}
+                    label={opt.label}
+                    selected={bottomTabSlots[activeBottomNavSlot] === opt.key}
+                    onPress={() => updateBottomNavSlot(activeBottomNavSlot, opt.key)}
+                    theme={theme}
+                  />
+                ))}
+              </View>
+              <Text style={{ color: theme.sub, fontSize: 11 }}>
+                {t('settings.bottomNav.duplicateHint', 'Aynı aracı başka slotta seçersen önceki slot otomatik kapanır.')}
+              </Text>
+            </View>
+          ) : null}
         </Section>
 
         <Section title={t('profile.section.settings', 'Ayarlar')} theme={theme}>
@@ -762,7 +941,7 @@ export default function ProfileScreen({
           <ExpandRow
             icon="rss"
             label={t('news.title', 'Haberler')}
-            subtitle={`${(newsEnabled ? 1 : 0) + (figNewsEnabled ? 1 : 0) + (modelCarsNewsEnabled ? 1 : 0) + (mangaNewsEnabled ? 1 : 0)}/4`}
+            subtitle={`${(newsEnabled ? 1 : 0) + (figNewsEnabled ? 1 : 0) + (modelCarsNewsEnabled ? 1 : 0) + (cardsNewsEnabled ? 1 : 0) + (mangaNewsEnabled ? 1 : 0)}/5`}
             open={settingsOpen === 'news'}
             onPress={() => setSettingsOpen(settingsOpen === 'news' ? null : 'news')}
             theme={theme}
@@ -793,6 +972,13 @@ export default function ProfileScreen({
                 theme={theme}
               />
               <SwitchRow
+                icon="layers"
+                label={t('news.cards', 'Kart Haberleri')}
+                value={!!cardsNewsEnabled}
+                onValueChange={() => setCardsNewsEnabled?.(!cardsNewsEnabled)}
+                theme={theme}
+              />
+              <SwitchRow
                 icon="book"
                 label={t('news.manga', 'Manga Haberleri')}
                 value={!!mangaNewsEnabled}
@@ -805,7 +991,7 @@ export default function ProfileScreen({
           <ExpandRow
             icon="zap"
             label={t('ai.reco.title', 'Öneriler')}
-            subtitle={`${recoEnabledCount}/4`}
+            subtitle={`${recoEnabledCount}/5`}
             open={settingsOpen === 'reco'}
             onPress={() => setSettingsOpen(settingsOpen === 'reco' ? null : 'reco')}
             theme={theme}
@@ -858,6 +1044,18 @@ export default function ProfileScreen({
                   setSettings?.((prev) => ({
                     ...prev,
                     showModelCarRecommendations: !prev?.showModelCarRecommendations,
+                  }))
+                }
+                theme={theme}
+              />
+              <SwitchRow
+                icon="layers"
+                label={t('ai.reco.cards')}
+                value={!!settings?.showCardRecommendations}
+                onValueChange={() =>
+                  setSettings?.((prev) => ({
+                    ...prev,
+                    showCardRecommendations: !prev?.showCardRecommendations,
                   }))
                 }
                 theme={theme}

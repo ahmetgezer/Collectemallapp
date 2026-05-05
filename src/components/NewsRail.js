@@ -40,6 +40,8 @@ export default function NewsRail({
   const sponsoredItem = sponsored
     ? {
         id: sponsored.id || 'sponsor-1',
+        label: sponsored.label,
+        labelKey: sponsored.labelKey,
         title:
           sponsored.title ||
           (sponsored.titleKey ? t(sponsored.titleKey) : t('news.sponsoredTitle')),
@@ -48,6 +50,7 @@ export default function NewsRail({
           (sponsored.subtitleKey ? t(sponsored.subtitleKey) : t('news.sponsoredSubtitle')),
         link:
           sponsored.link || (sponsored.linkKey ? t(sponsored.linkKey) : t('news.sponsoredLink')),
+        source: sponsored.source || (sponsored.sourceKey ? t(sponsored.sourceKey) : sponsored.host),
         image: sponsored.image,
         sponsored: true,
       }
@@ -102,7 +105,7 @@ export default function NewsRail({
           >
             {!!item.sponsored && (
               <Text style={{ color: theme.sub, fontSize: 11, fontWeight: '700', marginBottom: 4 }}>
-                {t('news.sponsored')}
+                {item?.label || (item?.labelKey ? t(item.labelKey) : t('news.sponsored'))}
               </Text>
             )}
             {!!imageSource && (

@@ -383,6 +383,91 @@ Yanıt formatı (SADECE JSON):
   }
 }
 
+// === CARD RECOMMENDATIONS ===
+export async function getAICardSuggestions(card) {
+  try {
+    if (!GROQ_API_KEY) {
+      console.log('Groq API key missing!');
+      return [];
+    }
+
+    const prompt = `
+You are a trading card collection expert. Provide 3 similar card recommendations.
+
+Added card:
+- Card Name: "${card.cardName || card.name || 'Unknown'}"
+- Game: "${card.game || 'Unknown'}"
+- Set: "${card.setName || card.set || 'Unknown'}"
+- Set Code: "${card.setCode || 'Unknown'}"
+- Card Number: "${card.cardNumber || card.number || 'Unknown'}"
+- Rarity: "${card.rarity || 'Unknown'}"
+- Artist: "${card.artist || 'Unknown'}"
+- Stage/Type: "${card.stageType || card.type || 'Unknown'}"
+
+Recommendation criteria:
+1. Same game and same/related set
+2. Similar rarity or role in deck/collection
+3. Popular alternatives collectors also seek
+
+Response format (JSON ONLY):
+[
+  {
+    "title": "Card Name",
+    "author": "Set / Game",
+    "reason": "Short reason"
+  }
+]
+
+IMPORTANT: Respond with JSON only.
+`;
+
+    console.log('Sending Groq AI request (Cards)...');
+
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${GROQ_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are a trading card collection expert.',
+          },
+          {
+            role: 'user',
+            content: prompt,
+          },
+        ],
+        temperature: 0.7,
+        max_tokens: 700,
+      }),
+    });
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      if (res.status === 429) {
+        console.log('Groq rate limit hit.');
+        return { error: 'rate_limit' };
+      }
+      console.log('Groq API error (Cards):', res.status, errorData);
+      return [];
+    }
+
+    const json = await res.json();
+    const text = json.choices?.[0]?.message?.content?.trim();
+    if (!text) return [];
+
+    const parsed = safeParseJsonFromLLM(text);
+    return Array.isArray(parsed) ? parsed.slice(0, 3) : [];
+  } catch (err) {
+    console.warn('getAICardSuggestions error:', err);
+    return [];
+  }
+}
+
 function safeParseJsonFromLLM(text) {
   try {
     const cleaned = normalizeLLMJson(text);

@@ -154,6 +154,8 @@ export default function MangaLibraryScreen({
             const adCta =
               ad?.ctaText ||
               (ad?.ctaTextKey ? t(ad.ctaTextKey) : t('recommendationModal.sponsoredCta'));
+            const adLabel =
+              ad?.label || (ad?.labelKey ? t(ad.labelKey) : t('recommendationModal.sponsoredLabel'));
             const adImage = ad?.image || null;
             const adSource = typeof adImage === 'string' ? { uri: adImage } : adImage;
 
@@ -178,7 +180,7 @@ export default function MangaLibraryScreen({
                   </View>
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <Text style={{ fontSize: 12, fontWeight: '800', color: theme.primary }}>
-                      {t('recommendationModal.sponsoredLabel')}
+                      {adLabel}
                     </Text>
                     {!!adTitle && (
                       <Text style={[styles.itemTitle, { color: theme.text }]} numberOfLines={1}>

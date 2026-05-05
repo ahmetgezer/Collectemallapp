@@ -109,6 +109,7 @@ import {
   getAIMangaSuggestions,
   getAIFigureSuggestions,
   getAIModelCarSuggestions,
+  getAICardSuggestions,
 } from './src/utils/aiRecommendations';
 import { sanitizeFigureSuggestions } from './src/utils/figureSuggestionSanitizer';
 import { buildComicFallbackSuggestions } from './src/utils/recommendationFallback';
@@ -2153,6 +2154,8 @@ export default function Root() {
     setModelCarsNewsEnabled,
     mangaNewsEnabled,
     setMangaNewsEnabled,
+    cardsNewsEnabled,
+    setCardsNewsEnabled,
   } = useRootNews({
     hydrated,
     collectionType,
@@ -2180,6 +2183,7 @@ export default function Root() {
     showLibraryAdFigures,
     showLibraryAdModelCars,
     showLibraryAdManga,
+    showLibraryAdCards,
   } = useSponsoredAds({
     showRecommendations,
     view,
@@ -2188,6 +2192,7 @@ export default function Root() {
     viewModeFigures,
     viewModeModelCars,
     viewModeManga,
+    viewModeCards,
     adsSuppressed: premiumAccess.isPremium,
   });
 
@@ -3299,6 +3304,11 @@ export default function Root() {
     showFigureRecommendations: true,
     showModelCarRecommendations: true,
     showMangaRecommendations: true,
+    showCardRecommendations: true,
+    bottomTabSlots: ['switch_collection', 'favorites', 'stats'],
+    bottomTabShowSwitchCollection: true,
+    bottomTabShowFavorites: true,
+    bottomTabShowStats: true,
     pinHash: null,
     showRecommendations: true, // offline: kept for recommendations toggle
   });
@@ -5060,6 +5070,8 @@ export default function Root() {
         setModelCarsNewsEnabled={setModelCarsNewsEnabled}
         mangaNewsEnabled={mangaNewsEnabled}
         setMangaNewsEnabled={setMangaNewsEnabled}
+        cardsNewsEnabled={cardsNewsEnabled}
+        setCardsNewsEnabled={setCardsNewsEnabled}
         showSummary={showSummary}
         setShowSummary={setShowSummary}
         settings={settings}
@@ -5270,6 +5282,119 @@ export default function Root() {
 
   const hideChrome =
     view === 'boot' || view === 'account_gate' || view === 'account_form' || view === 'onboarding';
+
+  const normalizedBottomTabSlots = (() => {
+    const valid = new Set([
+      'none',
+      'switch_collection',
+      'favorites',
+      'stats',
+      'reminders',
+      'wishlist',
+      'inventory',
+    ]);
+
+    const legacy = [];
+    if (settings?.bottomTabShowSwitchCollection !== false) legacy.push('switch_collection');
+    if (settings?.bottomTabShowFavorites !== false) legacy.push('favorites');
+    if (settings?.bottomTabShowStats !== false) legacy.push('stats');
+    while (legacy.length < 3) legacy.push('none');
+
+    const source = Array.isArray(settings?.bottomTabSlots) ? settings.bottomTabSlots : legacy;
+    const out = [];
+    const used = new Set();
+    for (let i = 0; i < 3; i += 1) {
+      const raw = String(source?.[i] || 'none');
+      if (!valid.has(raw) || raw === 'none' || used.has(raw)) {
+        out.push('none');
+        continue;
+      }
+      out.push(raw);
+      used.add(raw);
+    }
+    return out;
+  })();
+
+  const activeStatsView =
+    collectionType === 'figures'
+      ? 'fig_stats'
+      : collectionType === 'modelcars'
+        ? 'modelcar_stats'
+        : 'stats';
+
+  const buildBottomToolTab = (slotKey, slotIndex) => {
+    if (!slotKey || slotKey === 'none') return null;
+
+    const slotSuffix = `_slot${slotIndex + 1}`;
+    if (slotKey === 'switch_collection') {
+      return {
+        key: `switch_collection${slotSuffix}`,
+        label: t('bottomBar.switchCollection'),
+        icon: 'repeat',
+        active: false,
+        onPress: () => {
+          setSearchOpen(false);
+          setView('chooseType');
+        },
+      };
+    }
+
+    if (slotKey === 'favorites') {
+      return {
+        key: `favorites${slotSuffix}`,
+        label: t('bottomBar.favorites'),
+        icon: 'heart',
+        active: view === 'favorites',
+        onPress: () => setView('favorites'),
+      };
+    }
+
+    if (slotKey === 'stats') {
+      return {
+        key: `stats${slotSuffix}`,
+        label: t('bottomBar.stats'),
+        icon: 'bar-chart-2',
+        active: view === activeStatsView,
+        onPress: () => setView(activeStatsView),
+      };
+    }
+
+    if (slotKey === 'reminders') {
+      return {
+        key: `reminders${slotSuffix}`,
+        label: t('menu.tools.reminders'),
+        icon: 'bell',
+        active: view === 'reminders',
+        onPress: () => navSetView('reminders'),
+      };
+    }
+
+    if (slotKey === 'wishlist') {
+      return {
+        key: `wishlist${slotSuffix}`,
+        label: t('menu.tools.wishlist'),
+        icon: 'bookmark',
+        active: view === 'wishlist',
+        onPress: () => navSetView('wishlist'),
+      };
+    }
+
+    if (slotKey === 'inventory') {
+      return {
+        key: `inventory${slotSuffix}`,
+        label: t('menu.tools.inventory'),
+        icon: 'archive',
+        active: view === 'inventory',
+        onPress: () => navSetView('inventory'),
+      };
+    }
+
+    return null;
+  };
+
+  const bottomToolTabs = normalizedBottomTabSlots.map((slotKey, idx) =>
+    buildBottomToolTab(slotKey, idx)
+  );
 
   // Hard gate: do not render the app UI until Firebase auth state is resolved and a user is signed in.
   if (!cloud?.ready) {
@@ -6368,6 +6493,9 @@ export default function Root() {
           sortKey={cardFilters.sortKey}
           setSortKey={cardFilterActions.setSortKey}
           clearAllFilters={cardFilterActions.clearAllFilters}
+          cardsNewsEnabled={cardsNewsEnabled}
+          libraryAd={libraryAd}
+          showLibraryAd={showLibraryAdCards}
         />
       )}
 
@@ -6405,10 +6533,51 @@ export default function Root() {
           onSave={async (form) => {
             try {
               if (view === 'addCard') {
-                await addCard(form);
+                const allowCardRecommendations = settings?.showCardRecommendations ?? true;
+                let suggestions = [];
+                if (allowCardRecommendations) {
+                  try {
+                    __DEV__ && console.log('Card recommendation system running...');
+                    suggestions = await getAICardSuggestions(form);
+                  } catch (e) {
+                    console.error('Card recommendation error:', e);
+                  }
+                }
+
+                const locale = i18n.language?.startsWith('tr') ? 'tr-TR' : 'en-US';
+                const normalizeTitle = (value) =>
+                  String(value || '')
+                    .toLocaleLowerCase(locale)
+                    .replace(/[^a-z0-9çğıöşü]/gi, '')
+                    .trim();
+                const currentTitleKey = normalizeTitle(form?.cardName || form?.name);
+                suggestions = ensureArray(suggestions).filter((s) => {
+                  const title = s?.title || s?.name || '';
+                  const key = normalizeTitle(title);
+                  return key && key !== currentTitleKey;
+                });
+
+                const id = String(form?.id || `card-${Date.now()}`);
+                const now = nowTs();
+                const item = {
+                  ...(form || {}),
+                  id,
+                  collectionType: 'cards',
+                  createdAt: form?.createdAt || now,
+                  updatedAt: now,
+                  similarSuggestions: Array.isArray(suggestions) ? suggestions : [],
+                };
+                await addCard(item);
+                setSelected(id);
                 setSearchOpen(false);
                 setQuery('');
-                setView('cards_home');
+                setView('cardDetail');
+
+                if (allowCardRecommendations && suggestions.length > 0) {
+                  setRecommendationData(suggestions);
+                  setRecommendationPending(true);
+                  setShowRecommendations(true);
+                }
               } else if (selected) {
                 await updateCard(selected, form);
                 setView('cardDetail');
@@ -8157,16 +8326,7 @@ export default function Root() {
                         active: ['library', 'detail', 'edit_comic'].includes(view),
                         onPress: goLibrary,
                       },
-                      {
-                        key: 'switch_collection',
-                        label: t('bottomBar.switchCollection'),
-                        icon: 'repeat',
-                        active: false,
-                        onPress: () => {
-                          setSearchOpen(false);
-                          setView('chooseType');
-                        },
-                      },
+                      ...(bottomToolTabs[0] ? [bottomToolTabs[0]] : []),
                       {
                         key: 'add',
                         label: t('common.add'),
@@ -8174,20 +8334,8 @@ export default function Root() {
                         active: true,
                         onPress: () => openWriteView('addItem'),
                       },
-                      {
-                        key: 'fav',
-                        label: t('bottomBar.favorites'),
-                        icon: 'heart',
-                        active: view === 'favorites',
-                        onPress: () => setView('favorites'),
-                      },
-                      {
-                        key: 'me',
-                        label: t('bottomBar.stats'),
-                        icon: 'bar-chart-2',
-                        active: view === 'stats',
-                        onPress: () => setView('stats'),
-                      },
+                      ...(bottomToolTabs[1] ? [bottomToolTabs[1]] : []),
+                      ...(bottomToolTabs[2] ? [bottomToolTabs[2]] : []),
                     ]
                   : collectionType === 'manga'
                     ? [
@@ -8198,16 +8346,7 @@ export default function Root() {
                           active: ['manga_home', 'mangaDetail', 'edit_manga'].includes(view),
                           onPress: goMangaHome,
                         },
-                        {
-                          key: 'switch_collection',
-                          label: t('bottomBar.switchCollection'),
-                          icon: 'repeat',
-                          active: false,
-                          onPress: () => {
-                            setSearchOpen(false);
-                            setView('chooseType');
-                          },
-                        },
+                        ...(bottomToolTabs[0] ? [bottomToolTabs[0]] : []),
                         {
                           key: 'add',
                           label: t('common.add'),
@@ -8215,20 +8354,8 @@ export default function Root() {
                           active: view === 'addManga',
                           onPress: () => openWriteView('addManga'),
                         },
-                        {
-                          key: 'fav',
-                          label: t('bottomBar.favorites'),
-                          icon: 'heart',
-                          active: view === 'favorites',
-                          onPress: () => setView('favorites'),
-                        },
-                        {
-                          key: 'me',
-                          label: t('bottomBar.stats'),
-                          icon: 'bar-chart-2',
-                          active: view === 'stats',
-                          onPress: () => setView('stats'),
-                        },
+                        ...(bottomToolTabs[1] ? [bottomToolTabs[1]] : []),
+                        ...(bottomToolTabs[2] ? [bottomToolTabs[2]] : []),
                       ]
                     : collectionType === 'cards'
                       ? [
@@ -8241,16 +8368,7 @@ export default function Root() {
                             ),
                             onPress: goCardsHome,
                           },
-                          {
-                            key: 'switch_collection',
-                            label: t('bottomBar.switchCollection'),
-                            icon: 'repeat',
-                            active: false,
-                            onPress: () => {
-                              setSearchOpen(false);
-                              setView('chooseType');
-                            },
-                          },
+                          ...(bottomToolTabs[0] ? [bottomToolTabs[0]] : []),
                           {
                             key: 'add',
                             label: t('common.add'),
@@ -8258,20 +8376,8 @@ export default function Root() {
                             active: view === 'addCard',
                             onPress: () => openWriteView('addCard'),
                           },
-                          {
-                            key: 'fav',
-                            label: t('bottomBar.favorites'),
-                            icon: 'heart',
-                            active: view === 'favorites',
-                            onPress: () => setView('favorites'),
-                          },
-                          {
-                            key: 'me',
-                            label: t('bottomBar.stats'),
-                            icon: 'bar-chart-2',
-                            active: view === 'stats',
-                            onPress: () => setView('stats'),
-                          },
+                          ...(bottomToolTabs[1] ? [bottomToolTabs[1]] : []),
+                          ...(bottomToolTabs[2] ? [bottomToolTabs[2]] : []),
                         ]
                       : collectionType === 'figures'
                       ? [
@@ -8282,16 +8388,7 @@ export default function Root() {
                             active: ['figures_home', 'figureDetail', 'edit_figure'].includes(view),
                             onPress: goFiguresHome,
                           },
-                          {
-                            key: 'switch_collection',
-                            label: t('bottomBar.switchCollection'),
-                            icon: 'repeat',
-                            active: false,
-                            onPress: () => {
-                              setSearchOpen(false);
-                              setView('chooseType');
-                            },
-                          },
+                          ...(bottomToolTabs[0] ? [bottomToolTabs[0]] : []),
                           {
                             key: 'add',
                             label: t('common.add'),
@@ -8299,20 +8396,8 @@ export default function Root() {
                             active: true,
                             onPress: () => openWriteView('addFigure'),
                           },
-                          {
-                            key: 'fav',
-                            label: t('bottomBar.favorites'),
-                            icon: 'heart',
-                            active: view === 'favorites',
-                            onPress: () => setView('favorites'),
-                          },
-                          {
-                            key: 'me',
-                            label: t('bottomBar.stats'),
-                            icon: 'bar-chart-2',
-                            active: view === 'fig_stats',
-                            onPress: () => setView('fig_stats'),
-                          },
+                          ...(bottomToolTabs[1] ? [bottomToolTabs[1]] : []),
+                          ...(bottomToolTabs[2] ? [bottomToolTabs[2]] : []),
                         ]
                       : [
                           {
@@ -8326,16 +8411,7 @@ export default function Root() {
                               setView('modelcars_home');
                             },
                           },
-                          {
-                            key: 'switch_collection',
-                            label: t('bottomBar.switchCollection'),
-                            icon: 'repeat',
-                            active: false,
-                            onPress: () => {
-                              setSearchOpen(false);
-                              setView('chooseType');
-                            },
-                          },
+                          ...(bottomToolTabs[0] ? [bottomToolTabs[0]] : []),
                           {
                             key: 'add',
                             label: t('common.add'),
@@ -8343,20 +8419,8 @@ export default function Root() {
                             active: view === 'addModelCar',
                             onPress: () => openWriteView('addModelCar'),
                           },
-                          {
-                            key: 'fav',
-                            label: t('bottomBar.favorites'),
-                            icon: 'heart',
-                            active: view === 'favorites',
-                            onPress: () => setView('favorites'),
-                          },
-                          {
-                            key: 'me',
-                            label: t('bottomBar.stats'),
-                            icon: 'bar-chart-2',
-                            active: view === 'modelcar_stats',
-                            onPress: () => setView('modelcar_stats'),
-                          },
+                          ...(bottomToolTabs[1] ? [bottomToolTabs[1]] : []),
+                          ...(bottomToolTabs[2] ? [bottomToolTabs[2]] : []),
                         ]
               }
             />
@@ -8487,6 +8551,24 @@ export default function Root() {
           suggestions={recommendationData}
           recommendationType="modelcars"
           title={t('recommendation.modelcars.title')}
+          sponsored={sponsoredRecommendation}
+          onClose={() => {
+            if (sponsoredRecommendation) {
+              dismissSponsoredRecommendation();
+            }
+            setShowRecommendations(false);
+            setRecommendationPending(false);
+            setRecommendationData([]);
+          }}
+        />
+      )}
+
+      {collectionType === 'cards' && settings.showCardRecommendations && (
+        <RecommendationModal
+          visible={showRecommendations}
+          suggestions={recommendationData}
+          recommendationType="cards"
+          title={t('recommendation.cards.title')}
           sponsored={sponsoredRecommendation}
           onClose={() => {
             if (sponsoredRecommendation) {

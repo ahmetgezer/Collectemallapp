@@ -106,6 +106,11 @@ export default function ModelCarDetails({
     (sponsoredRecommendation?.ctaTextKey
       ? t(sponsoredRecommendation.ctaTextKey)
       : t('recommendationModal.sponsoredCta'));
+  const sponsoredLabel =
+    sponsoredRecommendation?.label ||
+    (sponsoredRecommendation?.labelKey
+      ? t(sponsoredRecommendation.labelKey)
+      : t('recommendationModal.sponsoredLabel'));
 
   const getLabel = React.useCallback(
     (fieldId) => {
@@ -605,7 +610,7 @@ export default function ModelCarDetails({
                     }}
                   >
                     <Text style={{ color: theme.primary, fontWeight: '800', fontSize: 12 }}>
-                      {t('recommendationModal.sponsoredLabel')}
+                      {sponsoredLabel}
                     </Text>
                     <View
                       style={{ flexDirection: 'row', gap: 10, marginTop: 8, alignItems: 'center' }}
@@ -1083,7 +1088,7 @@ export default function ModelCarDetails({
                   }}
                 >
                   <Text style={{ color: theme.primary, fontWeight: '800', fontSize: 12 }}>
-                    {t('recommendationModal.sponsoredLabel')}
+                    {sponsoredLabel}
                   </Text>
                   <View
                     style={{ flexDirection: 'row', gap: 10, marginTop: 8, alignItems: 'center' }}

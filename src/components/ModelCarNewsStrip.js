@@ -74,6 +74,8 @@ export default function ModelCarNewsStrip({ theme }) {
   const sponsoredItem = sponsored
     ? {
         id: sponsored.id || 'sponsor-modelcars',
+        label: sponsored.label,
+        labelKey: sponsored.labelKey,
         title:
           sponsored.title ||
           (sponsored.titleKey ? t(sponsored.titleKey) : t('news.sponsoredTitle')),
@@ -82,6 +84,7 @@ export default function ModelCarNewsStrip({ theme }) {
           (sponsored.subtitleKey ? t(sponsored.subtitleKey) : t('news.sponsoredSubtitle')),
         link:
           sponsored.link || (sponsored.linkKey ? t(sponsored.linkKey) : t('news.sponsoredLink')),
+        source: sponsored.source || (sponsored.sourceKey ? t(sponsored.sourceKey) : sponsored.host),
         sponsored: true,
         thumbnail: sponsored.image,
       }
@@ -163,7 +166,7 @@ export default function ModelCarNewsStrip({ theme }) {
               <View style={styles.newsTextWrap}>
                 {!!item.sponsored && (
                   <Text style={[styles.sponsoredText, { color: '#E5E7EB' }]}>
-                    {t('news.sponsored')}
+                    {item?.label || (item?.labelKey ? t(item.labelKey) : t('news.sponsored'))}
                   </Text>
                 )}
                 {!!sourceText && (
