@@ -51,6 +51,11 @@ export default function HelpScreen({
       body: t('help.sections.stats.body'),
     },
     {
+      key: 'tools',
+      title: t('help.sections.tools.title'),
+      body: t('help.sections.tools.body'),
+    },
+    {
       key: 'wishlist',
       title: t('help.sections.wishlist.title'),
       body: t('help.sections.wishlist.body'),
